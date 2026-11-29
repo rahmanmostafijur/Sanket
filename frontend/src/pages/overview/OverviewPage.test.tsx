@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { useLiveFeed } from '@/stores/liveFeed'
-import { makeMatch, makeProfile } from '@/test/fixtures'
+import { JOB, makeMatch, makeProfile } from '@/test/fixtures'
 import { renderWithApp, signIn, stubMatchesApi } from '@/test/matchesApi'
 import OverviewPage from './OverviewPage'
 
@@ -58,5 +58,37 @@ describe('the overview page', () => {
     expect(within(cards[1]!).getByText('Partial but high score')).toBeInTheDocument()
     expect(within(cards[1]!).getByText('Matches 1 of 3 required skills')).toBeInTheDocument()
     expect(within(cards[1]!).getByText('Missing: Kubernetes, Go')).toBeInTheDocument()
+  })
+
+  it('defaults to Best match, with no banner, once there is a matching profile', async () => {
+    stubMatchesApi([makeProfile()], [titled(1, 'A matched job', { score: 0.8 })])
+    renderWithApp(<OverviewPage />)
+
+    await within(await screen.findByRole('region', { name: 'Matching jobs' })).findByText('A matched job')
+    expect(screen.getByRole('button', { name: /Sort: Best match/ })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Matching profile' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Latest jobs' })).not.toBeInTheDocument()
+  })
+
+  it('shows the latest jobs newest first, like a guest, with a banner when there is no matching profile', async () => {
+    const job = (id: number, title: string) => ({ ...JOB, job_id: id, title })
+    stubMatchesApi([], [], [job(2, 'Newest role'), job(1, 'Older role')])
+    renderWithApp(<OverviewPage />)
+
+    const latest = await screen.findByRole('region', { name: 'Latest jobs' })
+    await within(latest).findByText('Newest role')
+    const cards = within(latest).getAllByRole('article')
+    expect(within(cards[0]!).getByText('Newest role')).toBeInTheDocument()
+    expect(within(cards[1]!).getByText('Older role')).toBeInTheDocument()
+
+    const banner = screen.getByRole('region', { name: 'Matching profile' })
+    expect(within(banner).getByText('Create a matching profile to rank jobs for you')).toBeInTheDocument()
+    expect(within(banner).getByRole('button', { name: 'Create matching profile' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Sort: Newest/ })).toBeInTheDocument()
+    expect(screen.queryByText('Create your matching profile')).not.toBeInTheDocument()
+    expect(screen.queryByText(/All Jobs/)).not.toBeInTheDocument()
+    const jobCalls = vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/jobs'))
+    expect(jobCalls.length).toBeGreaterThan(0)
+    expect(jobCalls.every((url) => url.includes('sort=newest'))).toBe(true)
   })
 })

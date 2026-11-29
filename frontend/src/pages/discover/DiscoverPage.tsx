@@ -6,6 +6,7 @@ import type { Job, Match, SearchItem, SearchMode } from '@/api/types'
 import { GuestPrompt } from '@/components/auth/GuestPrompt'
 import { FilterChips, type SortKey } from '@/components/jobs/FilterChips'
 import { JobCard, JobCardSkeleton } from '@/components/jobs/JobCard'
+import { MatchingProfileBanner } from '@/components/jobs/MatchingProfileBanner'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -24,6 +25,7 @@ const LENS_MODE: Record<Lens, SearchMode> = { all: 'hybrid', keyword: 'keyword',
 const BROWSE_SORTS: readonly SortKey[] = ['newest', 'match', 'salary']
 // A guest has no profile, so nothing can be sorted by match score.
 const GUEST_BROWSE_SORTS: readonly SortKey[] = ['newest', 'salary']
+const ALL_SORTS: readonly SortKey[] = ['relevance', 'match', 'newest', 'salary']
 const GUEST_SEARCH_SORTS: readonly SortKey[] = ['relevance', 'newest', 'salary']
 const MONTHS_PER_YEAR = 12
 
@@ -108,18 +110,23 @@ function degradedNotice(mode: SearchMode, reason: string | null): string {
 export default function DiscoverPage() {
   const { q, filters, update } = useDiscoverQuery()
   const [lens, setLens] = useState<Lens>('all')
-  const [sort, setSort] = useState<SortKey>('relevance')
+  const [pickedSort, setSort] = useState<SortKey | null>(null)
   const view = usePreferences((s) => s.view)
   const setView = usePreferences((s) => s.setView)
   const addRecent = usePreferences((s) => s.addRecentSearch)
-  const { profile } = useActiveProfile()
+  const { profile, isLoading: profileLoading, error: profileError } = useActiveProfile()
   const matchIndex = useMatchIndex(profile?.id)
   const guest = useIsGuest()
   const browsing = !q
-  const effectiveSort: SortKey = browsing && sort === 'relevance' ? 'newest' : sort
+  // Nothing can be ranked by match without a matching profile, so such a user browses newest first, like a guest.
+  const canRankByMatch = !guest && profile !== null
+  const noProfileYet = !guest && !profileLoading && !profileError && profile === null
+  const sortOptions = canRankByMatch ? (browsing ? BROWSE_SORTS : undefined) : browsing ? GUEST_BROWSE_SORTS : GUEST_SEARCH_SORTS
+  const defaultSort: SortKey = browsing ? (canRankByMatch ? 'match' : 'newest') : 'relevance'
+  const effectiveSort: SortKey = pickedSort && (sortOptions ?? ALL_SORTS).includes(pickedSort) ? pickedSort : defaultSort
   const apiFilters = useMemo(() => filtersToApi(filters), [filters])
 
-  const searchQuery = useSearch({ q, mode: LENS_MODE[lens], sort: sort === 'newest' ? 'newest' : 'relevance', ...apiFilters })
+  const searchQuery = useSearch({ q, mode: LENS_MODE[lens], sort: effectiveSort === 'newest' ? 'newest' : 'relevance', ...apiFilters })
   const browseQuery = useJobList({ sort: 'newest', ...apiFilters }, browsing)
   const query = browsing ? browseQuery : searchQuery
   const first = searchQuery.data?.pages[0]
@@ -159,10 +166,11 @@ export default function DiscoverPage() {
           onChange={(next) => update({ filters: next })}
           sort={effectiveSort}
           onSortChange={setSort}
-          sortOptions={guest ? (browsing ? GUEST_BROWSE_SORTS : GUEST_SEARCH_SORTS) : browsing ? BROWSE_SORTS : undefined}
+          sortOptions={sortOptions}
         />
       </div>
 
+      {noProfileYet ? <MatchingProfileBanner className="mt-6" /> : null}
       {guest ? (
         <GuestPrompt
           variant="banner"

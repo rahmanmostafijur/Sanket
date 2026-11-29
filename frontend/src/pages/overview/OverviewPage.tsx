@@ -1,4 +1,4 @@
-import { LayoutGrid, List, SearchX, UserRoundPlus } from 'lucide-react'
+import { LayoutGrid, List, SearchX } from 'lucide-react'
 import { GuestPrompt } from '@/components/auth/GuestPrompt'
 import { AnimatePresence } from 'motion/react'
 import { useMemo, useState } from 'react'
@@ -8,6 +8,7 @@ import { LiveFeedCard, ProfileMatchCard, QuickInsightsCard } from '@/components/
 import { FilterChips, type SortKey } from '@/components/jobs/FilterChips'
 import { FilterPanel } from '@/components/jobs/FilterPanel'
 import { JobCard, JobCardSkeleton } from '@/components/jobs/JobCard'
+import { MatchingProfileBanner } from '@/components/jobs/MatchingProfileBanner'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { Segmented, UnderlineTabs } from '@/components/ui/Tabs'
@@ -80,7 +81,10 @@ export default function OverviewPage() {
   const view = usePreferences((s) => s.view)
   const setView = usePreferences((s) => s.setView)
   const [filters, setFilters] = useState<JobFilters>(EMPTY_FILTERS)
-  const [sort, setSort] = useState<SortKey>('match')
+  // A user without a matching profile browses the latest jobs, exactly like a guest; matches only exist once there is a profile.
+  const browseOnly = guest || (!profileLoading && !profileError && profile === null)
+  const [pickedSort, setSort] = useState<SortKey | null>(null)
+  const sort: SortKey = browseOnly ? 'newest' : (pickedSort ?? 'match')
   const [tab, setTab] = useState<ModeTab>('all')
   const [showPanel, setShowPanel] = useState(false)
 
@@ -111,7 +115,7 @@ export default function OverviewPage() {
         <section className="space-y-6 pt-2">
           <HeroHeading greeting={greeting()} name={name} />
           <HeroSearch onSearch={search} onToggleFilters={() => setShowPanel((v) => !v)} filtersActive={showPanel || activeFilterCount(filters) > 0} />
-          {guest ? (
+          {browseOnly ? (
             <FilterChips filters={filters} onChange={setFilters} sort="newest" onSortChange={setSort} sortOptions={['newest']} />
           ) : (
             <FilterChips filters={filters} onChange={setFilters} sort={sort} onSortChange={setSort} sortOptions={['match', 'newest', 'salary']} />
@@ -120,11 +124,16 @@ export default function OverviewPage() {
 
         {guest ? null : <OnboardingCard />}
 
-        {guest ? <LatestJobs filters={filters} view={view} /> : null}
+        {browseOnly ? (
+          <>
+            {guest ? null : <MatchingProfileBanner />}
+            <LatestJobs filters={filters} view={view} />
+          </>
+        ) : null}
 
-        {guest ? null : <StatCards matches={matchesQuery.matches} isLoading={loading} />}
+        {browseOnly ? null : <StatCards matches={matchesQuery.matches} isLoading={loading} />}
 
-        {guest ? null : <section aria-label="Matching jobs">
+        {browseOnly ? null : <section aria-label="Matching jobs">
           <div className="flex items-end justify-between gap-4 border-b border-line">
             <UnderlineTabs
               id="overview-mode"
@@ -161,15 +170,7 @@ export default function OverviewPage() {
                 <ErrorState error={error} onRetry={() => void matchesQuery.refetch()} className="rounded-[14px] border border-line bg-surface" />
               ) : loading ? (
                 <div className="space-y-4">{[0, 1, 2].map((i) => <JobCardSkeleton key={i} />)}</div>
-              ) : !profile ? (
-                <EmptyState
-                  className="rounded-[14px] border border-line bg-surface"
-                  icon={<UserRoundPlus />}
-                  title="Create your matching profile"
-                  description="Tell Sanket the roles and skills you want. Matching jobs then appear here, scored against your profile, and arrive live as they are found."
-                  action={<Button variant="primary" onClick={() => navigate('/profile/matching')}>Create profile</Button>}
-                />
-              ) : shown.length === 0 ? (
+              ) : !profile ? null : shown.length === 0 ? (
                 <EmptyState
                   className="rounded-[14px] border border-line bg-surface"
                   icon={<SearchX />}
