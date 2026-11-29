@@ -7,9 +7,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 
 interface AuthCardProps {
   title: string
-  description: string
+  description?: string
   children: ReactNode
-  footer: ReactNode
+  footer?: ReactNode
 }
 
 /** The centred card the sign-in and sign-up pages share. */
@@ -24,10 +24,10 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
                 <Logo />
               </Link>
               <CardTitle className="text-xl font-semibold text-fg">{title}</CardTitle>
-              <CardDescription className="text-muted">{description}</CardDescription>
+              {description ? <CardDescription className="text-muted">{description}</CardDescription> : null}
             </CardHeader>
             <CardContent>{children}</CardContent>
-            <CardFooter className="justify-center border-t border-line text-[13.5px] text-muted">{footer}</CardFooter>
+            {footer ? <CardFooter className="justify-center border-t border-line text-[13.5px] text-muted">{footer}</CardFooter> : null}
           </Card>
           <p className="text-center text-[13px] text-subtle">
             <Link to="/" rel="noreferrer" className="hover:text-fg">Browse jobs without an account</Link>

@@ -76,10 +76,32 @@ describe('ResetPasswordPage', () => {
     const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
     expect(url).toBe('/api/auth/reset-password')
     expect(JSON.parse(init.body as string)).toEqual({ token: TOKEN, password: PASSWORD })
-    const link = screen.getAllByRole('link', { name: 'Sign in' })[0]!
-    expect(link).toHaveAttribute('rel', 'noreferrer')
-    await userEvent.setup().click(link)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sign in' }))
     expect(router.state.location.pathname).toBe('/signin')
+  })
+
+  it('shows only the success message and the Sign in button after a reset', async () => {
+    respond(200, { message: 'password updated' })
+    renderAt(`/reset-password#token=${TOKEN}`)
+
+    await submitNewPassword()
+
+    expect(await screen.findByText('Password changed')).toBeInTheDocument()
+    expect(screen.queryByText('Choose a new password')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Pick a password you have not used before/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Back to sign in')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('New password')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /set new password/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Your password has been changed.')
+    expect(screen.getAllByRole('button', { name: 'Sign in' })).toHaveLength(1)
+  })
+
+  it('keeps the heading, description and back link while the form is showing', () => {
+    renderAt(`/reset-password#token=${TOKEN}`)
+
+    expect(screen.getByText('Choose a new password')).toBeInTheDocument()
+    expect(screen.getByText(/Pick a password you have not used before/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeInTheDocument()
   })
 
   it('says the link is invalid or expired on a 400 and links to a new request', async () => {

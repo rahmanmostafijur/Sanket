@@ -1,6 +1,6 @@
 import { CircleCheck, KeyRound } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { resetPassword } from '@/api/endpoints'
 import { AuthCard, FormError } from '@/components/auth/AuthCard'
 import { NewPasswordFields } from '@/components/auth/NewPasswordFields'
@@ -32,15 +32,16 @@ function InvalidLink() {
 }
 
 function Done() {
+  const navigate = useNavigate()
   return (
     <div className="space-y-4">
       <div role="status" className="flex items-start gap-3 rounded-[10px] border border-accent/30 bg-accent/[0.07] px-3.5 py-3 text-[13.5px] leading-relaxed text-fg-2">
         <CircleCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
         <p>Your password has been changed. Sign in with the new password.</p>
       </div>
-      <Link to={SIGN_IN_PATH} rel="noreferrer" className="block text-center text-[13.5px] font-medium text-accent hover:underline">
+      <Button variant="primary" size="lg" className="w-full" onClick={() => navigate(SIGN_IN_PATH)}>
         Sign in
-      </Link>
+      </Button>
     </div>
   )
 }
@@ -88,14 +89,16 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthCard
-      title="Choose a new password"
-      description="Pick a password you have not used before. Length is what counts."
+      title={done ? 'Password changed' : 'Choose a new password'}
+      description={done ? undefined : 'Pick a password you have not used before. Length is what counts.'}
       footer={
-        <p>
-          <Link to={SIGN_IN_PATH} rel="noreferrer" className="font-medium text-accent hover:underline">
-            Back to sign in
-          </Link>
-        </p>
+        done ? undefined : (
+          <p>
+            <Link to={SIGN_IN_PATH} rel="noreferrer" className="font-medium text-accent hover:underline">
+              Back to sign in
+            </Link>
+          </p>
+        )
       }
     >
       {done ? (
