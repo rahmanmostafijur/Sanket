@@ -14,6 +14,7 @@ import { ONBOARDING_KEY } from '@/lib/onboarding'
 import { usePreferences, type ResultsView } from '@/stores/preferences'
 import { useSession } from '@/stores/session'
 import { toast } from '@/stores/toasts'
+import { AccountDataSection } from './AccountDataSection'
 import { ChangePasswordSection } from './ChangePasswordSection'
 import { DevelopersSection } from './DevelopersSection'
 
@@ -88,6 +89,8 @@ export default function SettingsPage() {
         </Section>
 
         <ChangePasswordSection />
+
+        <AccountDataSection />
 
         <Section title="Security and privacy" description="What this browser stores. Nothing here is sent anywhere except the Sanket API.">
           {IS_DEV ? (

@@ -164,9 +164,12 @@ def test_nothing_of_a_career_profile_is_reachable_without_signing_in(clean_db: E
     fill_everything(client, account(client))
     paths = client.get("/openapi.json").json()["paths"]
 
-    # No public or shareable page exists, and no export.
+    # No public or shareable page exists, and no export of the career profile on its own (the
+    # account export under /account needs the signed-in account and covers everything).
     hidden = ("public", "export", "download", "photo")
-    assert not [p for p in paths if any(word in p for word in hidden)]
+    assert not [
+        p for p in paths if any(word in p for word in hidden) and not p.startswith("/account/")
+    ]
     assert client.get("/career").status_code == 401
     assert client.get("/users/1").status_code == 404
 
