@@ -49,7 +49,16 @@ def test_an_email_is_trimmed_and_lower_cased() -> None:
     assert normalize_email("  Ada.Lovelace@Example.COM ") == "ada.lovelace@example.com"
 
 
-@pytest.mark.parametrize("email", ["ada@example.com", "a.b+tag@mail.example.co.uk", "x@y.z"])
+@pytest.mark.parametrize(
+    "email",
+    [
+        "ada@example.com",
+        "a.b+tag@mail.example.co.uk",
+        "x@y.z",
+        "o'brien@example.com",
+        "a+b=c_d@ex-ample.com",
+    ],
+)
 def test_ordinary_addresses_are_valid(email: str) -> None:
     assert is_valid_email(email)
 
@@ -69,6 +78,19 @@ def test_ordinary_addresses_are_valid(email: str) -> None:
         "ada@.example.com",
         "ada\n@example.com",
         "a" * 65 + "@example.com",
+        # Characters that turn one address into several (or a display name) in a mail header.
+        "x,victim@gmail.com",
+        "x;victim@gmail.com",
+        "a<b@example.com",
+        "a>b@example.com",
+        'a"b@example.com',
+        "a(b)@example.com",
+        "a[b]@example.com",
+        "a:b@example.com",
+        "a\\b@example.com",
+        "ada@example.com,other.com",
+        "ada@exa;mple.com",
+        "ada@exa>mple.com",
         "a@" + "b" * MAX_EMAIL_LENGTH + ".com",
     ],
 )

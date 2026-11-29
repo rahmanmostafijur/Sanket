@@ -10,9 +10,12 @@ MIN_PASSWORD_LENGTH = 12
 # oversized input cannot be used to burn CPU.
 MAX_PASSWORD_LENGTH = 128
 
-# One "@", a non-empty local part and a dotted domain, no whitespace or control characters. The
-# address is not verified by mail, so this only rejects what cannot be an address.
-_EMAIL = re.compile(r"^[^\s@\x00-\x1f\x7f]{1,64}@[^\s@\x00-\x1f\x7f.]+(\.[^\s@\x00-\x1f\x7f.]+)+$")
+# What may not appear anywhere in an address: whitespace, control characters, a second "@", and
+# the characters that make a mail header read one address as several or as a display name
+# (, ; : < > ( ) [ ] " \). Without them "x,victim@example.com" would send an account's mail to a
+# stranger. The address is not verified by mail, so this only rejects what cannot be an address.
+_FORBIDDEN = r"\s@\x00-\x1f\x7f,;:<>()\[\]\"\\"
+_EMAIL = re.compile(rf"^[^{_FORBIDDEN}]{{1,64}}@[^{_FORBIDDEN}.]+(\.[^{_FORBIDDEN}.]+)+$")
 
 
 def normalize_email(value: str) -> str:

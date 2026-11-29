@@ -70,7 +70,8 @@ class SmtpMailer:
             with self._connect() as connection:
                 if server.user is not None:
                     connection.login(server.user, server.password or "")
-                connection.send_message(_mime(message, server.sender))
+                # The envelope names exactly the one address, whatever the To header parses to.
+                connection.send_message(_mime(message, server.sender), to_addrs=[message.to])
         except (OSError, smtplib.SMTPException):
             logger.exception("Sending an email through %s:%d failed", server.host, server.port)
 
