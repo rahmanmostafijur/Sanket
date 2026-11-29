@@ -20,6 +20,7 @@ import { useIsGuest } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { greeting, jobDate, monthlyUsd } from '@/lib/format'
 import { describeIdentity, firstName, withDisplayName } from '@/lib/identity'
+import { shouldShowOnboarding } from '@/lib/onboarding'
 import { usePreferences, type ResultsView } from '@/stores/preferences'
 import { useSession } from '@/stores/session'
 import { HeroHeading, HeroSearch } from './Hero'
@@ -87,6 +88,8 @@ export default function OverviewPage() {
   const sort: SortKey = browseOnly ? 'newest' : (pickedSort ?? 'match')
   const [tab, setTab] = useState<ModeTab>('all')
   const [showPanel, setShowPanel] = useState(false)
+  // The getting-started card and the matching-profile banner say the same thing, so the banner waits until the card is dismissed.
+  const [onboardingOpen, setOnboardingOpen] = useState(shouldShowOnboarding)
 
   const withJob = useMemo(() => matchesQuery.matches.filter((m): m is Match & { job: NonNullable<Match['job']> } => m.job !== null), [matchesQuery.matches])
   const base = useMemo(() => withJob.filter((m) => matchesFilters(m.job, filters)), [withJob, filters])
@@ -122,11 +125,11 @@ export default function OverviewPage() {
           )}
         </section>
 
-        {guest ? null : <OnboardingCard />}
+        {guest || !onboardingOpen ? null : <OnboardingCard onDismiss={() => setOnboardingOpen(false)} />}
 
         {browseOnly ? (
           <>
-            {guest ? null : <MatchingProfileBanner />}
+            {guest || onboardingOpen ? null : <MatchingProfileBanner />}
             <LatestJobs filters={filters} view={view} />
           </>
         ) : null}

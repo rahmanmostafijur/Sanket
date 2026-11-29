@@ -1,4 +1,6 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { markFreshSignUp } from '@/lib/onboarding'
 import { useLiveFeed } from '@/stores/liveFeed'
 import { JOB, makeMatch, makeProfile } from '@/test/fixtures'
 import { renderWithApp, signIn, stubMatchesApi } from '@/test/matchesApi'
@@ -90,5 +92,27 @@ describe('the overview page', () => {
     const jobCalls = vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/jobs'))
     expect(jobCalls.length).toBeGreaterThan(0)
     expect(jobCalls.every((url) => url.includes('sort=newest'))).toBe(true)
+  })
+
+  it('hides the matching-profile banner while the getting-started card is showing', async () => {
+    markFreshSignUp()
+    stubMatchesApi([], [], [{ ...JOB, job_id: 1, title: 'Newest role' }])
+    renderWithApp(<OverviewPage />)
+
+    expect(await screen.findByRole('region', { name: 'Get started' })).toBeInTheDocument()
+    await within(await screen.findByRole('region', { name: 'Latest jobs' })).findByText('Newest role')
+    expect(screen.queryByRole('region', { name: 'Matching profile' })).not.toBeInTheDocument()
+  })
+
+  it('shows the matching-profile banner once the getting-started card is dismissed', async () => {
+    markFreshSignUp()
+    stubMatchesApi([], [], [{ ...JOB, job_id: 1, title: 'Newest role' }])
+    renderWithApp(<OverviewPage />)
+    await within(await screen.findByRole('region', { name: 'Latest jobs' })).findByText('Newest role')
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Dismiss' }))
+
+    expect(screen.queryByRole('region', { name: 'Get started' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Matching profile' })).getByText('Create a matching profile to rank jobs for you')).toBeInTheDocument()
   })
 })

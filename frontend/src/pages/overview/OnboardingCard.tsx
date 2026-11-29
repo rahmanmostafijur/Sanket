@@ -11,12 +11,13 @@ const STEPS: readonly { to: string; label: string; hint: string }[] = [
 ]
 
 /** Three first steps for a new account. Shown after a fresh sign-up until it is dismissed on this browser. */
-export function OnboardingCard() {
+export function OnboardingCard({ onDismiss }: { onDismiss?: () => void }) {
   const [open, setOpen] = useState(shouldShowOnboarding)
   if (!open) return null
   const dismiss = () => {
     dismissOnboarding()
     setOpen(false)
+    onDismiss?.()
   }
   return (
     <section aria-label="Get started" className="rounded-[14px] border border-accent/20 bg-accent/[0.04] p-5 sm:p-6">
