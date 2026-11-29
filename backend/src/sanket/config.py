@@ -243,6 +243,10 @@ class Settings(BaseSettings):
     # POST /cv/import, per window and per signed-in owner: each call costs a model request.
     # Like the sign-in limits it applies even with RATE_LIMIT_ENABLED=false.
     rate_limit_cv_requests: int = Field(default=5, ge=1)
+    # POST /auth/forgot-password: requests per hour per client address and per email address.
+    # Like the sign-in limits they apply even with RATE_LIMIT_ENABLED=false.
+    rate_limit_forgot_ip_per_hour: int = Field(default=10, ge=1)
+    rate_limit_forgot_email_per_hour: int = Field(default=3, ge=1)
 
     # Probes and metrics (docs/adr/0010-observability.md). /readyz checks the database, Redis
     # when configured, and optionally that the schema is at the head the code expects (leave
@@ -269,6 +273,22 @@ class Settings(BaseSettings):
     # (the settings do not load) with ENVIRONMENT=production.
     auth_dev_bypass: bool = False
     auth_jwt_secret: SecretStr | None = None
+    # How long a password-reset link works.
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=1440)
+    # Outgoing email over SMTP (see sanket.mail.sender). Without SMTP_HOST nothing is sent.
+    # With SMTP_USER the connection is encrypted; without it it is plain (a local mail catcher).
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    mail_from: str | None = None
+    # The address people reach the app at, with no trailing slash. Links in emails are built
+    # from it and from nothing in the request, so a forged Host header cannot change them.
+    public_base_url: str | None = None
+    # Where messages from the contact form are sent. Not set: they are stored and not sent.
+    contact_email: str | None = None
+    # Contact form messages per client address per hour.
+    rate_limit_contact_per_hour: int = Field(default=5, ge=1)
     auth_jwks_url: str | None = None
     auth_issuer: str | None = None
     auth_audience: str | None = None
@@ -298,6 +318,12 @@ class Settings(BaseSettings):
         "auth_required_scope",
         "auth_api_keys",
         "auth_stream_token_secret",
+        "smtp_host",
+        "smtp_user",
+        "smtp_password",
+        "mail_from",
+        "public_base_url",
+        "contact_email",
         "metrics_token",
         "otel_exporter_otlp_endpoint",
         "worker_name",

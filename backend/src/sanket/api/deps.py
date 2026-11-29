@@ -2,16 +2,18 @@
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import Engine
 
 from sanket.accounts.identity import user_id_of
+from sanket.accounts.reset import password_changed_at
 from sanket.accounts.tokens import AccessTokens
 from sanket.api.health import ReadinessProbe
 from sanket.auth.authenticator import Authenticator
-from sanket.auth.errors import AuthError
+from sanket.auth.errors import AuthError, UnauthenticatedError
 from sanket.auth.principal import Principal
 from sanket.auth.stream_token import QUERY_PARAMETER, StreamTokens
 from sanket.embeddings.client import EmbeddingClient
@@ -19,6 +21,7 @@ from sanket.extraction.llm import LlmClient
 from sanket.feed.config import FeedConfig
 from sanket.feed.limits import StreamLimiter
 from sanket.feed.subscription import RedisFactory
+from sanket.mail.sender import Mailer
 from sanket.observability.metrics import ApiMetrics
 from sanket.queue.base import TaskQueue
 from sanket.ratelimit.limiter import RateLimiter
@@ -62,6 +65,13 @@ class ApiContext:
     metrics: ApiMetrics | None = None
     # The bearer token /metrics requires, when one is configured.
     metrics_token: str | None = None
+    # Sends the emails of the account and contact flows (see sanket.mail.sender).
+    mailer: Mailer | None = None
+    # Reset links are built from this and from nothing in the request; None: none can be built.
+    public_base_url: str | None = None
+    password_reset_ttl_minutes: int = 30
+    # Where contact form messages are emailed; None: they are stored only.
+    contact_email: str | None = None
 
 
 def get_context(request: Request) -> ApiContext:
@@ -73,6 +83,27 @@ def _http_error(error: AuthError) -> HTTPException:
     unauthenticated = error.status_code == status.HTTP_401_UNAUTHORIZED
     headers = {"WWW-Authenticate": "Bearer"} if unauthenticated else None
     return HTTPException(error.status_code, error.message, headers=headers)
+
+
+NOT_VALID = "the credential is not valid"
+
+
+def _refuse_stale_session(principal: Principal, context: ApiContext) -> None:
+    """A token of an account is refused when the account is gone or its password changed after
+    the token was issued (a reset or a change signs out every other session). The comparison is
+    in whole seconds, because that is the precision of `iat`."""
+    if principal.method != "jwt":
+        return
+    user_id = user_id_of(principal.owner_id)
+    if user_id is None:
+        return
+    changed = password_changed_at(user_id, context.db_engine)
+    if changed is False:
+        raise UnauthenticatedError(NOT_VALID)
+    if isinstance(changed, datetime) and (
+        principal.issued_at is None or principal.issued_at < int(changed.timestamp())
+    ):
+        raise UnauthenticatedError(NOT_VALID)
 
 
 def _lookup(
@@ -90,6 +121,7 @@ def _lookup(
             result: Principal | AuthError = context.stream_tokens.verify(token, request.url.path)
         else:
             result = context.authenticator.authenticate(request.headers.get("authorization"))
+            _refuse_stale_session(result, context)
     except AuthError as error:
         result = error
     setattr(request.state, attribute, result)

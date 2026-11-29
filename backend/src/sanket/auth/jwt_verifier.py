@@ -59,6 +59,11 @@ class JwtSettings:
     required_scope: str | None = None
 
 
+def _issued_at(claims: dict[str, Any]) -> int | None:
+    value = claims.get("iat")
+    return int(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
 class JwtVerifier:
     def __init__(
         self, keys: SigningKeySource, algorithms: tuple[str, ...], settings: JwtSettings
@@ -75,7 +80,7 @@ class JwtVerifier:
         if required is not None and required not in scopes:
             raise ForbiddenError("the token does not grant access to this API")
         owner = checked_owner_id(claims.get(self._settings.owner_claim))
-        return Principal(owner_id=owner, method="jwt", scopes=scopes)
+        return Principal(owner_id=owner, method="jwt", scopes=scopes, issued_at=_issued_at(claims))
 
     def _claims(self, token: str) -> dict[str, Any]:
         settings = self._settings

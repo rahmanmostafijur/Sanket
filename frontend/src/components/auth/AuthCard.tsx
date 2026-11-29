@@ -17,7 +17,7 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
       <div className="w-full max-w-sm space-y-4">
         <Card className="w-full gap-6 [--card-spacing:--spacing(6)]">
           <CardHeader className="justify-items-center gap-4 text-center">
-            <Link to="/" aria-label="Sanket home">
+            <Link to="/" aria-label="Sanket home" rel="noreferrer">
               <Logo />
             </Link>
             <CardTitle className="text-xl font-semibold text-fg">{title}</CardTitle>
@@ -27,7 +27,7 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
           <CardFooter className="justify-center border-t border-line text-[13.5px] text-muted">{footer}</CardFooter>
         </Card>
         <p className="text-center text-[13px] text-subtle">
-          <Link to="/" className="hover:text-fg">Browse jobs without an account</Link>
+          <Link to="/" rel="noreferrer" className="hover:text-fg">Browse jobs without an account</Link>
         </p>
       </div>
     </main>

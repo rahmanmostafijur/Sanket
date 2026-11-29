@@ -4,8 +4,9 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { logIn } from '@/api/endpoints'
 import { AuthCard, FormError } from '@/components/auth/AuthCard'
 import { Button } from '@/components/ui/Button'
+import { PasswordField } from '@/components/auth/PasswordField'
 import { Field, Input } from '@/components/ui/Field'
-import { destinationFrom, emailProblem, fromState, SIGN_UP_PATH } from '@/lib/auth'
+import { destinationFrom, emailProblem, FORGOT_PASSWORD_PATH, fromState, SIGN_UP_PATH } from '@/lib/auth'
 import { authFailure, type AuthFailure } from '@/lib/authErrors'
 import { DEFAULT_API_BASE, useSession } from '@/stores/session'
 
@@ -65,6 +66,7 @@ export default function SignInPage() {
         <Field label="Email" htmlFor={emailId} error={failure.email}>
           <Input
             id={emailId}
+            name="email"
             type="email"
             autoComplete="email"
             inputMode="email"
@@ -77,9 +79,9 @@ export default function SignInPage() {
           />
         </Field>
         <Field label="Password" htmlFor={passwordId} error={failure.password}>
-          <Input
+          <PasswordField
             id={passwordId}
-            type="password"
+            name="password"
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -87,6 +89,11 @@ export default function SignInPage() {
             disabled={pending}
           />
         </Field>
+        <p className="-mt-1 text-right text-[13px]">
+          <Link to={FORGOT_PASSWORD_PATH} state={fromState(location.state)} className="font-medium text-accent hover:underline">
+            Forgot password?
+          </Link>
+        </p>
         {failure.form ? <FormError>{failure.form}</FormError> : null}
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pending}>
           <LogIn /> {pending ? 'Signing in…' : 'Sign in'}

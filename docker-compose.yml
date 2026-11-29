@@ -60,6 +60,18 @@ services:
       timeout: 3s
       retries: 5
 
+  # A local mail catcher: it accepts every message on SMTP port 1025 and shows it in a web page
+  # (http://127.0.0.1:8025), so password-reset and contact emails can be read without sending
+  # anything. Local only, both ports are bound to localhost; point the api at it with
+  # SMTP_HOST=mailpit SMTP_PORT=1025 (no SMTP_USER, so no TLS). Production uses a real SMTP
+  # provider through the SMTP_* settings and has no use for this service.
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    restart: unless-stopped
+
   # ---- application processes (build: backend/Dockerfile) -------------------------------
   # The settings come from .env, as for local runs. The connection URLs are the exception: they
   # are rebuilt here so the containers reach the db and redis services by name. A password with

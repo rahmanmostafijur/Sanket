@@ -7,7 +7,7 @@ import { RequireAuth } from '@/components/auth/RequireAuth'
 import { AppShell } from '@/components/layout/AppShell'
 import { LiveFeedController } from '@/features/live/LiveFeedController'
 import { profileRoute } from '@/pages/career/routes'
-import { forgetSession, isAuthPath, SIGN_IN_PATH, SIGN_UP_PATH } from '@/lib/auth'
+import { FORGOT_PASSWORD_PATH, forgetSession, isAuthPath, RESET_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '@/lib/auth'
 import { usePreferences } from '@/stores/preferences'
 
 const OverviewPage = lazy(() => import('@/pages/overview/OverviewPage'))
@@ -19,6 +19,8 @@ const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 const SignInPage = lazy(() => import('@/pages/signin/SignInPage'))
 const SignUpPage = lazy(() => import('@/pages/signup/SignUpPage'))
+const ForgotPasswordPage = lazy(() => import('@/pages/forgot/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('@/pages/reset/ResetPasswordPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -57,6 +59,22 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: FORGOT_PASSWORD_PATH,
+    element: (
+      <Suspense fallback={null}>
+        <ForgotPasswordPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: RESET_PASSWORD_PATH,
+    element: (
+      <Suspense fallback={null}>
+        <ResetPasswordPage />
+      </Suspense>
+    ),
+  },
+  {
     // Browsing is public; only the pages that hold an account's own data ask for sign-in.
     path: '/',
     element: <AppShell />,
@@ -78,7 +96,7 @@ let redirecting = false
 /** A 401 on a protected call means the credential is missing or no longer accepted: forget it and go to sign-in. */
 function handleUnauthorized(): void {
   const { pathname, search, hash } = router.state.location
-  // The sign-in and sign-up pages show their own errors, and parallel failing requests must redirect only once.
+  // The sign-in, sign-up and password-reset pages show their own errors, and parallel failing requests must redirect only once.
   if (isAuthPath(pathname) || redirecting) return
   redirecting = true
   forgetSession(queryClient)

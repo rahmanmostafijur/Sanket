@@ -20,6 +20,8 @@ class Principal:
     owner_id: str
     method: AuthMethod
     scopes: frozenset[str] = frozenset()
+    # The token's `iat` (seconds since the epoch), when it has one.
+    issued_at: int | None = None
 
 
 def is_valid_owner_id(value: object) -> bool:

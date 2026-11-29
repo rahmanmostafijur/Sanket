@@ -84,13 +84,13 @@ def test_a_credential_that_is_not_an_account_has_no_me(clean_db: Engine) -> None
     assert client.get("/me", headers=bearer(API_KEY)).status_code == 404
 
 
-def test_a_token_of_a_deleted_account_has_no_me(clean_db: Engine) -> None:
+def test_a_token_of_a_deleted_account_is_refused(clean_db: Engine) -> None:
     client = auth_client(clean_db)
     ada = headers_of(sign_up(client))
     with clean_db.begin() as conn:
         conn.execute(text("delete from users"))
 
-    assert client.get("/me", headers=ada).status_code == 404
+    assert client.get("/me", headers=ada).status_code == 401
 
 
 # --- why a profile is not ready -----------------------------------------------------------

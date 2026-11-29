@@ -14,6 +14,7 @@ function renderAt(entry: string | { pathname: string; state: unknown } = '/signi
     [
       { path: '/signin', element: <SignInPage /> },
       { path: '/signup', element: <p>Sign-up page</p> },
+      { path: '/forgot-password', element: <p>Forgot page</p> },
       { path: '/', element: <p>Overview page</p> },
       { path: '/saved', element: <p>Saved page</p> },
     ],
@@ -130,6 +131,33 @@ describe('SignInPage', () => {
   it('sends a user who is already signed in away from the page', async () => {
     useSession.setState({ token: ISSUED.access_token })
     const router = renderAt()
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
+  it('links to the forgot-password page', async () => {
+    const router = renderAt()
+
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Forgot password?' }))
+
+    expect(router.state.location.pathname).toBe('/forgot-password')
+  })
+
+  it('has a show/hide button and the right autocomplete values', async () => {
+    const user = userEvent.setup()
+    renderAt()
+
+    expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password')
+    await user.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+  })
+
+  it.each([['//evil.com'], ['/\\evil.com'], ['/signup']])('ignores an unsafe or auth return path %s and opens the Overview page', async (pathname) => {
+    respond(200, ISSUED)
+    const router = renderAt({ pathname: '/signin', state: { from: { pathname, search: '', hash: '' } } })
+
+    await signIn(EMAIL, PASSWORD)
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })

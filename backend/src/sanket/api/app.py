@@ -35,6 +35,7 @@ from sanket.api.routers import feed as feed_router
 from sanket.api.routers import jobs as jobs_router
 from sanket.api.routers import me as me_router
 from sanket.api.routers import ops as ops_router
+from sanket.api.routers import password as password_router
 from sanket.api.routers import profiles as profiles_router
 from sanket.api.routers import saved as saved_router
 from sanket.api.routers import search as search_router
@@ -50,6 +51,7 @@ from sanket.feed.config import config_from_settings as feed_config_from_settings
 from sanket.feed.connection import redis_factory_from_settings
 from sanket.feed.limits import StreamLimiter
 from sanket.feed.subscription import RedisFactory
+from sanket.mail.sender import Mailer, mailer_from_settings
 from sanket.observability.metrics import ApiMetrics
 from sanket.observability.tracing import setup_tracing
 from sanket.observability.worker_metrics import worker_collector_for
@@ -107,6 +109,7 @@ def create_app(
     dependencies: Sequence[Depends] = (),
     feed_redis: RedisFactory | None | _UseSettings = USE_SETTINGS,
     llm_client: LlmClient | None | _UseSettings = USE_SETTINGS,
+    mailer: Mailer | None | _UseSettings = USE_SETTINGS,
 ) -> FastAPI:
     config = settings or default_settings
     check_api(config)
@@ -162,6 +165,10 @@ def create_app(
         ),
         metrics=metrics,
         metrics_token=_metrics_token(config),
+        mailer=mailer_from_settings(config) if isinstance(mailer, _UseSettings) else mailer,
+        public_base_url=config.public_base_url,
+        password_reset_ttl_minutes=config.password_reset_ttl_minutes,
+        contact_email=config.contact_email,
     )
     app.state.context = context
     guard = list(dependencies)
@@ -176,6 +183,8 @@ def create_app(
     app.include_router(auth_router.router, dependencies=standard)
     # Sign-up and log-in carry their own, stricter limits (per address and per email).
     app.include_router(accounts_router.router, dependencies=guard)
+    # Password reset and change carry their own limits as well.
+    app.include_router(password_router.router, dependencies=guard)
     # Streams are exempt from the per-request rate limit; the feed caps open streams instead.
     app.include_router(feed_router.router, dependencies=guard)
     app.include_router(ops_router.router)

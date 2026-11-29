@@ -269,6 +269,11 @@ export interface AccessToken {
   email: string
 }
 
+/** The plain confirmation the password-reset calls answer with. */
+export interface MessageOut {
+  message: string
+}
+
 /** The signed-in account (`GET /me`); empty strings when unset. The name and headline come from the career profile. */
 export interface Me {
   email: string

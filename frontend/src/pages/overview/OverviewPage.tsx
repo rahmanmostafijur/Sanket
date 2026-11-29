@@ -22,6 +22,7 @@ import { describeIdentity, firstName, withDisplayName } from '@/lib/identity'
 import { usePreferences, type ResultsView } from '@/stores/preferences'
 import { useSession } from '@/stores/session'
 import { HeroHeading, HeroSearch } from './Hero'
+import { OnboardingCard } from './OnboardingCard'
 import { StatCards } from './StatCards'
 
 type ModeTab = 'all' | 'remote' | 'onsite' | 'hybrid'
@@ -116,6 +117,8 @@ export default function OverviewPage() {
             <FilterChips filters={filters} onChange={setFilters} sort={sort} onSortChange={setSort} sortOptions={['match', 'newest', 'salary']} />
           )}
         </section>
+
+        {guest ? null : <OnboardingCard />}
 
         {guest ? <LatestJobs filters={filters} view={view} /> : null}
 

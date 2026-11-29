@@ -10,12 +10,14 @@ import { Segmented } from '@/components/ui/Tabs'
 import { useClearSaved, useSavedJobs } from '@/hooks/data'
 import { useIsGuest } from '@/lib/auth'
 import { IS_DEV } from '@/lib/env'
+import { ONBOARDING_KEY } from '@/lib/onboarding'
 import { usePreferences, type ResultsView } from '@/stores/preferences'
 import { useSession } from '@/stores/session'
 import { toast } from '@/stores/toasts'
+import { ChangePasswordSection } from './ChangePasswordSection'
 import { DevelopersSection } from './DevelopersSection'
 
-const LOCAL_KEYS = ['sanket.session', 'sanket.saved', 'sanket.prefs']
+const LOCAL_KEYS = ['sanket.session', 'sanket.saved', 'sanket.prefs', ONBOARDING_KEY]
 const SESSION_KEYS = ['sanket.token', 'sanket.jobs']
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -84,6 +86,8 @@ export default function SettingsPage() {
         <Section title="Notifications">
           <SwitchRow checked={prefs.notifyOnMatch} onCheckedChange={prefs.setNotifyOnMatch} label="New match alerts" description="Show a notification when the live feed delivers a new match. Matches always appear in Live Matches and the bell." />
         </Section>
+
+        <ChangePasswordSection />
 
         <Section title="Security and privacy" description="What this browser stores. Nothing here is sent anywhere except the Sanket API.">
           {IS_DEV ? (

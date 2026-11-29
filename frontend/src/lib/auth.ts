@@ -4,7 +4,11 @@ import { useSession } from '@/stores/session'
 
 export const SIGN_IN_PATH = '/signin'
 export const SIGN_UP_PATH = '/signup'
-const AUTH_PATHS: ReadonlySet<string> = new Set([SIGN_IN_PATH, SIGN_UP_PATH])
+export const FORGOT_PASSWORD_PATH = '/forgot-password'
+export const RESET_PASSWORD_PATH = '/reset-password'
+/** Where a user lands after signing in or up when there is no page to return to: the Overview page. */
+export const AFTER_AUTH_PATH = '/'
+const AUTH_PATHS: ReadonlySet<string> = new Set([SIGN_IN_PATH, SIGN_UP_PATH, FORGOT_PASSWORD_PATH, RESET_PASSWORD_PATH])
 
 export const EMAIL_MAX_LENGTH = 254
 export const PASSWORD_MIN_LENGTH = 12
@@ -33,8 +37,9 @@ export function useIsGuest(): boolean {
   return shouldRequireSignIn(token, IS_DEV)
 }
 
+/** True for the sign-in, sign-up and password-reset pages. The router ignores case and a trailing slash, so this does too. */
 export function isAuthPath(pathname: string): boolean {
-  return AUTH_PATHS.has(pathname)
+  return AUTH_PATHS.has(pathname.replace(/\/+$/, '').toLowerCase())
 }
 
 export interface ReturnLocation {
@@ -43,13 +48,40 @@ export interface ReturnLocation {
   hash?: string
 }
 
+/** Control characters and backslashes: browsers read a backslash as a slash and drop tabs and newlines inside a URL. */
+function hasUnsafeChar(value: string): boolean {
+  return Array.from(value).some((char) => {
+    const code = char.charCodeAt(0)
+    return code <= 0x1f || code === 0x7f || char === '\\'
+  })
+}
+
+/**
+ * The path when it is a place inside this app, otherwise null. Only a single leading slash is accepted: no
+ * protocol-relative `//host`, no scheme, no backslash tricks, and never one of the auth pages.
+ */
+export function safeAppPath(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || hasUnsafeChar(value)) return null
+  const pathname = value.split(/[?#]/, 1)[0] ?? ''
+  if (pathname.includes('//') || isAuthPath(pathname)) return null
+  return value
+}
+
+function joinLocation(from: { pathname?: unknown; search?: unknown; hash?: unknown }): string | null {
+  const { pathname, search, hash } = from
+  if (typeof pathname !== 'string') return null
+  const query = search ?? ''
+  const fragment = hash ?? ''
+  if (typeof query !== 'string' || (query !== '' && !query.startsWith('?'))) return null
+  if (typeof fragment !== 'string' || (fragment !== '' && !fragment.startsWith('#'))) return null
+  return `${pathname}${query}${fragment}`
+}
+
 /** Where the user was heading before being sent to sign in: only an in-app path, never an auth page. */
-export function destinationFrom(state: unknown, fallback = '/'): string {
+export function destinationFrom(state: unknown, fallback = AFTER_AUTH_PATH): string {
   const from = typeof state === 'object' && state !== null && 'from' in state ? (state as { from: unknown }).from : null
   if (typeof from !== 'object' || from === null) return fallback
-  const { pathname, search, hash } = from as { pathname?: unknown; search?: unknown; hash?: unknown }
-  if (typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//') || isAuthPath(pathname)) return fallback
-  return `${pathname}${typeof search === 'string' ? search : ''}${typeof hash === 'string' ? hash : ''}`
+  return safeAppPath(joinLocation(from)) ?? fallback
 }
 
 /** The `from` state carried between the sign-in and sign-up pages, unchanged. */
@@ -76,4 +108,12 @@ export function passwordProblem(password: string): string | null {
 /** Seconds to wait, rounded up, from a `Retry-After` in milliseconds. */
 export function retrySeconds(retryAfterMs: number | null): number | null {
   return retryAfterMs === null ? null : Math.max(1, Math.ceil(retryAfterMs / 1000))
+}
+
+export type PasswordLength = 'short' | 'ok' | 'long'
+
+/** Whether a password's length is under the minimum, acceptable, or over the maximum. Length is the only rule. */
+export function passwordLength(password: string): PasswordLength {
+  if (password.length < PASSWORD_MIN_LENGTH) return 'short'
+  return password.length > PASSWORD_MAX_LENGTH ? 'long' : 'ok'
 }

@@ -17,6 +17,7 @@ from sanket.accounts.rules import (
     MAX_EMAIL_LENGTH,
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
+    check_new_password,
     is_valid_email,
     normalize_email,
 )
@@ -50,6 +51,7 @@ class SignupIn(BaseModel):
     password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
 
     _check_email = field_validator("email")(_email)
+    _check_password = field_validator("password")(check_new_password)
 
 
 class LoginIn(BaseModel):

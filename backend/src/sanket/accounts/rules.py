@@ -2,6 +2,8 @@
 
 import re
 
+from sanket.accounts.common_passwords import is_common_password
+
 MAX_EMAIL_LENGTH = 254
 MIN_PASSWORD_LENGTH = 12
 # Long enough for any passphrase or manager-generated password, short enough that hashing an
@@ -19,3 +21,14 @@ def normalize_email(value: str) -> str:
 
 def is_valid_email(value: str) -> bool:
     return len(value) <= MAX_EMAIL_LENGTH and _EMAIL.match(value) is not None
+
+
+COMMON_PASSWORD = "choose a less common password"
+
+
+def check_new_password(value: str) -> str:
+    """The password policy for a password being set: the length bounds are checked by the field,
+    this refuses the very common ones. No composition rules."""
+    if is_common_password(value):
+        raise ValueError(COMMON_PASSWORD)
+    return value

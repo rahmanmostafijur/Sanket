@@ -11,6 +11,7 @@ import type {
   JobListParams,
   JobListResponse,
   Me,
+  MessageOut,
   MatchingDraft,
   MatchList,
   Profile,
@@ -36,6 +37,24 @@ export function signUp(config: ApiConfig, credentials: Credentials): Promise<Acc
 /** Signs in with an email and password. A wrong password is a 401 that must stay on the sign-in page. */
 export function logIn(config: ApiConfig, credentials: Credentials): Promise<AccessToken> {
   return apiRequest(config, '/auth/login', { method: 'POST', body: credentials, reportUnauthorized: false })
+}
+
+/** Asks for a reset link. The answer is the same whether or not the email has an account. */
+export function forgotPassword(config: ApiConfig, email: string): Promise<MessageOut> {
+  return apiRequest(config, '/auth/forgot-password', { method: 'POST', body: { email }, reportUnauthorized: false })
+}
+
+/** Sets a new password with the token from a reset link. A 400 means the link is invalid, expired or used. */
+export function resetPassword(config: ApiConfig, token: string, password: string): Promise<MessageOut> {
+  return apiRequest(config, '/auth/reset-password', { method: 'POST', body: { token, password }, reportUnauthorized: false })
+}
+
+/** Changes the signed-in account's password and returns a new token that replaces the current one. */
+export function changePassword(config: ApiConfig, currentPassword: string, newPassword: string): Promise<AccessToken> {
+  return apiRequest(config, '/auth/change-password', {
+    method: 'POST',
+    body: { current_password: currentPassword, new_password: newPassword },
+  })
 }
 
 /** The signed-in account; a 404 means the credential is not an account (API key). */
