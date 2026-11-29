@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import { destinationFrom, isAuthPath, passwordLength, safeAppPath } from './auth'
 
 describe('safeAppPath', () => {
