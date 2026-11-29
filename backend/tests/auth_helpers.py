@@ -1,6 +1,5 @@
 """Builders for the authentication tests: signed tokens and API clients that require them."""
 
-import os
 import time
 from typing import Any
 
@@ -11,6 +10,7 @@ from sqlalchemy import Engine
 from sanket.api import create_app
 from sanket.config import Settings
 from sanket.embeddings.fake import FakeEmbeddingClient
+from tests.database_urls import settings_database_url
 from tests.index_helpers import SPEC
 
 SECRET = "unit-test-secret-of-at-least-32-characters"
@@ -29,7 +29,7 @@ def bearer(value: str) -> dict[str, str]:
 
 def settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "database_url": os.environ["TEST_DATABASE_URL"],
+        "database_url": settings_database_url(),
         "embedding_model": SPEC.model_name,
         "embedding_model_version": SPEC.model_version,
         "embedding_dimensions": SPEC.dimensions,

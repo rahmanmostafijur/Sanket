@@ -8,10 +8,40 @@ them between tests, so the Alembic migrations stay the single source of the sche
 
 import os
 from collections.abc import Iterator
+from typing import Any
 from urllib.parse import urlparse
 
 import pytest
+from pydantic_settings import DotEnvSettingsSource
 from sqlalchemy import Engine, create_engine, inspect, text
+
+from tests.database_urls import settings_database_url
+
+# --- Settings isolation ------------------------------------------------------------------------
+# `sanket.config` builds the process-wide `settings` when it is first imported, from the
+# environment and the repository's `.env`. The tests must see neither a developer's `.env` nor a
+# stray AUTH_DEV_BYPASS, so both are fixed here, before the first `sanket` import below. Only the
+# test setup does this: production settings loading is not touched.
+#
+# Every `Settings` the tests build reads no `.env` file: the file name is dropped where the
+# dotenv source is made.
+_dotenv_init = DotEnvSettingsSource.__init__
+
+
+def _dotenv_source_without_a_file(
+    self: DotEnvSettingsSource, settings_cls: Any, env_file: Any = None, *args: Any, **kwargs: Any
+) -> None:
+    _dotenv_init(self, settings_cls, None, *args, **kwargs)
+
+
+DotEnvSettingsSource.__init__ = _dotenv_source_without_a_file  # type: ignore[method-assign]
+
+# Explicit, so the result does not depend on the shell or on `.env`. A test that needs the
+# bypass asks for it in the settings it builds.
+os.environ["AUTH_DEV_BYPASS"] = "false"
+# The module-level settings need a database URL to be built. It is never the developer's: the
+# test database when one is exported, otherwise a URL that cannot connect.
+os.environ["DATABASE_URL"] = settings_database_url()
 
 from sanket.models import Base
 

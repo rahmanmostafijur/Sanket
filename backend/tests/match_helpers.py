@@ -1,6 +1,5 @@
 """Builders for the matching tests: views, configs, profiles saved and embedded in the database."""
 
-import os
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -21,6 +20,7 @@ from sanket.profiles.embedding import embed_profile
 from sanket.profiles.service import create_profile
 from sanket.profiles.service import get as get_profile_row
 from sanket.profiles.store import ProfileRow, mark_matched
+from tests.database_urls import settings_database_url
 from tests.index_helpers import CFG as INDEX_CFG
 from tests.index_helpers import SPEC, representative_posting_id
 from tests.search_helpers import add_search_job, extraction_data
@@ -140,7 +140,7 @@ def profile_client(
 ) -> TestClient:
     """A test client acting as `owner`, wired to the test database and the given queue."""
     config = Settings(
-        database_url=os.environ["TEST_DATABASE_URL"],
+        database_url=settings_database_url(),
         embedding_model=SPEC.model_name,
         embedding_model_version=SPEC.model_version,
         embedding_dimensions=SPEC.dimensions,

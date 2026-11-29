@@ -5,7 +5,6 @@ The test client collects a whole response, so these streams are made to end by t
 """
 
 import json
-import os
 from typing import Any
 
 import pytest
@@ -16,6 +15,7 @@ from sanket.api import create_app
 from sanket.api.deps import ApiContext
 from sanket.config import Settings
 from sanket.embeddings.fake import FakeEmbeddingClient
+from tests.database_urls import settings_database_url
 from tests.feed_helpers import FakeRedisSide, fields_of, ids_of
 from tests.index_helpers import SPEC
 from tests.match_helpers import OWNER, add_profile, seed_job
@@ -35,7 +35,7 @@ def feed_client(
         **settings,
     }
     config = Settings(
-        database_url=os.environ["TEST_DATABASE_URL"],
+        database_url=settings_database_url(),
         embedding_model=SPEC.model_name,
         embedding_model_version=SPEC.model_version,
         embedding_dimensions=SPEC.dimensions,

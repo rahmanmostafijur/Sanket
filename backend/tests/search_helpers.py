@@ -1,6 +1,5 @@
 """Seed searchable jobs for the search tests: a job, its posting, extraction and dates."""
 
-import os
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
@@ -13,6 +12,7 @@ from sanket.config import Settings
 from sanket.embeddings.fake import FakeEmbeddingClient
 from sanket.indexing.service import index_pending
 from sanket.models import Posting
+from tests.database_urls import settings_database_url
 from tests.factories import add_extraction
 from tests.index_helpers import CFG, SPEC, add_indexable_job, representative_posting_id
 
@@ -137,7 +137,7 @@ def api_client(
 ) -> TestClient:
     """A test client for the app, wired to the test database and the given embedding client."""
     config = Settings(
-        database_url=os.environ["TEST_DATABASE_URL"],
+        database_url=settings_database_url(),
         embedding_model=SPEC.model_name,
         embedding_model_version=SPEC.model_version,
         embedding_dimensions=SPEC.dimensions,
