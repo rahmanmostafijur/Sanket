@@ -7,6 +7,7 @@ import { Toaster } from '@/components/ui/Toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useHealth } from '@/hooks/data'
 import { DEFAULT_API_BASE } from '@/stores/session'
+import { Footer } from './Footer'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
@@ -78,6 +79,7 @@ export function AppShell() {
             </motion.div>
           </AnimatePresence>
         </main>
+        <Footer />
       </div>
       <MobileNav open={menuOpen} onOpenChange={setMenuOpen} />
       <Toaster />

@@ -30,6 +30,7 @@ from sanket.api.middleware import RequestContextMiddleware
 from sanket.api.routers import accounts as accounts_router
 from sanket.api.routers import auth as auth_router
 from sanket.api.routers import career as career_router
+from sanket.api.routers import contact as contact_router
 from sanket.api.routers import cv as cv_router
 from sanket.api.routers import feed as feed_router
 from sanket.api.routers import jobs as jobs_router
@@ -185,6 +186,8 @@ def create_app(
     app.include_router(accounts_router.router, dependencies=guard)
     # Password reset and change carry their own limits as well.
     app.include_router(password_router.router, dependencies=guard)
+    # The contact form is public and has its own per-address limit.
+    app.include_router(contact_router.router, dependencies=guard)
     # Streams are exempt from the per-request rate limit; the feed caps open streams instead.
     app.include_router(feed_router.router, dependencies=guard)
     app.include_router(ops_router.router)

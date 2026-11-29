@@ -258,6 +258,21 @@ class User(Base):
     )
 
 
+class ContactMessage(Base):
+    """A message sent through the contact form. The sender's network address is not kept."""
+
+    __tablename__ = "contact_message"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    subject: Mapped[str] = mapped_column(String(150), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class PasswordResetToken(Base):
     """A pending password reset. Only the SHA-256 of the token is stored, so a copy of the
     table cannot be used to reset anyone's password. A token works once (`used_at`), expires at

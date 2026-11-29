@@ -5,6 +5,8 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { ApiError, setUnauthorizedHandler } from '@/api/client'
 import { RequireAuth } from '@/components/auth/RequireAuth'
 import { AppShell } from '@/components/layout/AppShell'
+import { PublicLayout } from '@/components/layout/PublicLayout'
+import { ABOUT_PATH, CONTACT_PATH, PRIVACY_PATH, TERMS_PATH } from '@/components/layout/publicLinks'
 import { LiveFeedController } from '@/features/live/LiveFeedController'
 import { profileRoute } from '@/pages/career/routes'
 import { FORGOT_PASSWORD_PATH, forgetSession, isAuthPath, RESET_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '@/lib/auth'
@@ -21,6 +23,10 @@ const SignInPage = lazy(() => import('@/pages/signin/SignInPage'))
 const SignUpPage = lazy(() => import('@/pages/signup/SignUpPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/forgot/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('@/pages/reset/ResetPasswordPage'))
+const AboutPage = lazy(() => import('@/pages/public/AboutPage'))
+const ContactPage = lazy(() => import('@/pages/public/ContactPage'))
+const PrivacyPage = lazy(() => import('@/pages/public/PrivacyPage'))
+const TermsPage = lazy(() => import('@/pages/public/TermsPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -73,6 +79,16 @@ const router = createBrowserRouter([
         <ResetPasswordPage />
       </Suspense>
     ),
+  },
+  {
+    // Readable by anyone, signed in or not: never behind RequireAuth.
+    element: <PublicLayout />,
+    children: [
+      { path: ABOUT_PATH, element: <AboutPage /> },
+      { path: CONTACT_PATH, element: <ContactPage /> },
+      { path: PRIVACY_PATH, element: <PrivacyPage /> },
+      { path: TERMS_PATH, element: <TermsPage /> },
+    ],
   },
   {
     // Browsing is public; only the pages that hold an account's own data ask for sign-in.
