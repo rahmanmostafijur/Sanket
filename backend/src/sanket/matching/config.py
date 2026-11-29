@@ -14,10 +14,11 @@ class MatchConfig:
     weight_cosine: float = 0.6
     weight_skills: float = 0.25
     weight_title: float = 0.15
-    required_skills_min_fraction: float = 1.0
     max_profiles_per_job: int = 200
     recent_job_days: int = 30
     max_jobs_per_profile: int = 200
+    # Jobs read for skills when a profile is matched; the best `max_jobs_per_profile` are kept.
+    max_skill_candidates: int = 3000
     ef_search: int | None = None
 
 
@@ -33,9 +34,9 @@ def config_from_settings(config: Settings) -> MatchConfig:
         weight_cosine=config.match_weight_cosine,
         weight_skills=config.match_weight_skills,
         weight_title=config.match_weight_title,
-        required_skills_min_fraction=config.match_required_skills_min_fraction,
         max_profiles_per_job=config.match_max_profiles_per_job,
         recent_job_days=config.match_recent_job_days,
         max_jobs_per_profile=config.match_max_jobs_per_profile,
+        max_skill_candidates=config.match_max_skill_candidates,
         ef_search=config.hnsw_ef_search,
     )

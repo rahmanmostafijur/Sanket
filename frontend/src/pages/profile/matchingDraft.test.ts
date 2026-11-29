@@ -14,6 +14,7 @@ const FORM: ProfileWrite = {
   locations: [],
   summary: 'Typed by hand',
   min_score_override: 0.5,
+  strict_required_skills: true,
 }
 
 const DRAFT: MatchingDraft = {
@@ -54,7 +55,7 @@ describe('applyDraft', () => {
     expect(next.seniorities).toEqual(['mid', 'senior'])
     expect(next.locations).toEqual(['Berlin'])
     expect(next.preferred_skills).toEqual([])
-    expect(next).toMatchObject({ name: 'Python backend', active: false, work_modes: ['remote'], countries: ['DE'], summary: 'Typed by hand', min_score_override: 0.5 })
+    expect(next).toMatchObject({ name: 'Python backend', active: false, work_modes: ['remote'], countries: ['DE'], summary: 'Typed by hand', min_score_override: 0.5, strict_required_skills: true })
   })
 
   it('keeps the form lists where the draft has nothing', () => {

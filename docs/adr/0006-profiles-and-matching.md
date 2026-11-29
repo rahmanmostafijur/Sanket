@@ -53,9 +53,12 @@ the provider rejects. Only `ready` and `active` profiles are matched.
 (`sanket/matching/score.py`) is a pure function.
 
 - *Hard filters.* Seniority, work mode, employment type and country apply when the
-  profile lists values for them; a known job value must be one of them. Required
-  skills: the job must list at least `MATCH_REQUIRED_SKILLS_MIN_FRACTION` of them
-  (all, by default), compared ignoring case and spacing.
+  profile lists values for them; a known job value must be one of them.
+- *Required skills rank first* (scorer version 2, see the docstring of
+  `sanket/matching/score.py`). A job needs at least one of them (all of them for a
+  strict profile), found in its extracted skills or in its title and description, with
+  aliases; jobs are ranked by how many they have, and the score only orders jobs within
+  one coverage band.
 - *Parts*, each in [0, 1]. `cosine`: the embedding similarity rescaled from
   `MATCH_MIN_COSINE` to 1. `skills`: (2 x required hits + preferred hits) over
   (2 x required + preferred) listed, so a must-have counts double. `title`: for the

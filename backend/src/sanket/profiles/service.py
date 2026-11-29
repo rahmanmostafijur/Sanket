@@ -37,7 +37,13 @@ from sanket.profiles.store import (
 )
 from sanket.profiles.text import build_profile_text, content_hash
 from sanket.queue.base import TaskQueue
-from sanket.queue.tasks import TASK_EMBED_PROFILE, embed_profile_key
+from sanket.queue.tasks import (
+    NO_EMBEDDING,
+    TASK_EMBED_PROFILE,
+    TASK_MATCH_PROFILE,
+    embed_profile_key,
+    match_profile_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +108,32 @@ def schedule_embedding(queue: TaskQueue | None, profile: ProfileRow) -> bool:
     return True
 
 
+def schedule_matching(queue: TaskQueue | None, profile: ProfileRow) -> bool:
+    """Queue scoring the existing recent jobs right away, in the background, without waiting
+    for the embedding: the profile is matched on its skills and keywords now and again, with
+    its embedding, once that is ready. False if it could not be queued."""
+    if queue is None:
+        return False
+    payload = {
+        "profile_id": profile.id,
+        "content_hash": profile.content_hash,
+        "embedding_hash": NO_EMBEDDING,
+    }
+    key = match_profile_key(profile.id, profile.content_hash, NO_EMBEDDING)
+    try:
+        queue.enqueue(TASK_MATCH_PROFILE, payload, key=key)
+    except Exception:  # the queue backend may fail in any way; the save must still succeed
+        logger.exception("Queueing the matching of profile %d failed", profile.id)
+        return False
+    return True
+
+
+def schedule_work(queue: TaskQueue | None, profile: ProfileRow) -> None:
+    """Embed the profile's content and match the jobs we already have (both in the background)."""
+    schedule_embedding(queue, profile)
+    schedule_matching(queue, profile)
+
+
 def create_profile(
     owner_id: str,
     data: ProfileWrite,
@@ -122,12 +154,14 @@ def create_profile(
                 raise ProfileNameTakenError(values.name)
     if existing is None:
         assert created is not None
-        schedule_embedding(queue, created)
+        schedule_work(queue, created)
         return SavedProfile(created, True)
     if existing.content_hash != values.content_hash:
         raise ProfileNameTakenError(values.name)
-    if existing.embedding_status != EmbeddingStatus.READY:
-        schedule_embedding(queue, existing)
+    if existing.embedding_status != EmbeddingStatus.READY or (
+        existing.matched_content_hash != existing.content_hash
+    ):
+        schedule_work(queue, existing)
     return SavedProfile(existing, False)
 
 
@@ -172,8 +206,9 @@ def replace(
     if (
         saved.content_hash != current.content_hash
         or saved.embedding_status != EmbeddingStatus.READY
+        or saved.matched_content_hash != saved.content_hash
     ):
-        schedule_embedding(queue, saved)
+        schedule_work(queue, saved)
     return saved
 
 

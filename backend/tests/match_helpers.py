@@ -20,7 +20,7 @@ from sanket.profiles.criteria import ProfileWrite
 from sanket.profiles.embedding import embed_profile
 from sanket.profiles.service import create_profile
 from sanket.profiles.service import get as get_profile_row
-from sanket.profiles.store import ProfileRow
+from sanket.profiles.store import ProfileRow, mark_matched
 from tests.index_helpers import CFG as INDEX_CFG
 from tests.index_helpers import SPEC, representative_posting_id
 from tests.search_helpers import add_search_job, extraction_data
@@ -89,6 +89,9 @@ def add_profile(
     if not embed:
         return saved.profile
     embed_profile(saved.profile.id, FakeEmbeddingClient(), SPEC, db_engine=engine)
+    ready = get_profile_row(owner_id, saved.profile.id, engine)
+    with engine.begin() as conn:  # as if the worker had matched it too
+        mark_matched(conn, ready.id, ready.content_hash, with_embeddings=True)
     return get_profile_row(owner_id, saved.profile.id, engine)
 
 

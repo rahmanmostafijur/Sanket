@@ -124,7 +124,7 @@ run's exit code and summary are unchanged; run `rematch --all-jobs --apply` afte
 | `MATCH_MIN_SCORE` | `0.55` | Blended score (0 to 1) a match needs; a profile can override it. |
 | `MATCH_MIN_COSINE` | `0.5` | Embedding similarity floor; the cosine part is rescaled from here (0) to 1 (1). |
 | `MATCH_WEIGHT_COSINE` / `_SKILLS` / `_TITLE` | `0.6` / `0.25` / `0.15` | Weights of the score parts; parts that do not apply are left out and the rest renormalised. |
-| `MATCH_REQUIRED_SKILLS_MIN_FRACTION` | `1.0` | Share of a profile's required skills a job must list. |
+| `MATCH_MAX_SKILL_CANDIDATES` | `3000` | Jobs read for skills when a profile is matched; the best `MATCH_MAX_JOBS_PER_PROFILE` stay. |
 | `MATCH_MAX_PROFILES_PER_JOB` | `200` | Nearest profiles examined for a changed job. |
 | `MATCH_RECENT_JOB_DAYS` | `30` | Age limit of the jobs examined for a changed profile. |
 | `MATCH_MAX_JOBS_PER_PROFILE` | `200` | Jobs examined for a changed profile. |

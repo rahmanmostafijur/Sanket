@@ -36,6 +36,8 @@ const PROFILE: Profile = {
   locations: [],
   summary: 'Backend roles in fintech',
   min_score_override: null,
+  strict_required_skills: false,
+  matching_status: 'ready',
   embedding_status: 'ready',
   embedding_note: null,
   created_at: '2026-11-20T10:00:00Z',
@@ -113,6 +115,102 @@ describe('matching status note', () => {
     await showStatus({ embedding_status: 'failed', embedding_note: 'error' })
 
     expect(screen.getByText('Preparation failed: retrying')).toBeInTheDocument()
+  })
+})
+
+describe('matching progress notes', () => {
+  async function showStatus(profile: Partial<Profile>): Promise<void> {
+    stubApi({ 'GET /me': reply(200, ME), 'GET /profiles': reply(200, { items: [{ ...PROFILE, ...profile }] }) })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Basics' })
+  }
+
+  it('shows a Preparing badge and says the existing jobs are being scored', async () => {
+    await showStatus({ matching_status: 'preparing' })
+
+    expect(screen.getByText('Preparing')).toBeInTheDocument()
+    expect(screen.getByText('Scoring the jobs we already have. This takes a moment.')).toBeInTheDocument()
+    expect(screen.queryByText('Ready: being matched')).not.toBeInTheDocument()
+  })
+
+  it('says matching uses skills and keywords only while the embedding is unavailable', async () => {
+    await showStatus({ matching_status: 'limited', embedding_status: 'pending', embedding_note: 'error' })
+
+    expect(screen.getByText('Matching on skills and keywords only for now because the embedding service is unavailable. Results improve automatically.')).toBeInTheDocument()
+    expect(screen.getByText('A step failed; retrying automatically.')).toBeInTheDocument()
+  })
+
+  it('keeps the delayed badge and its quota note next to the preparing note', async () => {
+    await showStatus({ matching_status: 'preparing', embedding_status: 'pending', embedding_note: 'quota' })
+
+    expect(screen.getByText('Matching is delayed: will retry')).toBeInTheDocument()
+    expect(screen.getByText('The language-model quota is used up for now. Sanket retries automatically; nothing is lost.')).toBeInTheDocument()
+    expect(screen.getByText('Scoring the jobs we already have. This takes a moment.')).toBeInTheDocument()
+    expect(screen.queryByText('Preparing')).not.toBeInTheDocument()
+  })
+
+  it('shows no progress note for a ready profile', async () => {
+    await showStatus({ matching_status: 'ready' })
+
+    expect(screen.getByText('Ready: being matched')).toBeInTheDocument()
+    expect(screen.queryByText(/Scoring the jobs|skills and keywords only/)).not.toBeInTheDocument()
+  })
+})
+
+describe('the Strict switch', () => {
+  const strictSwitch = () => screen.getByRole('switch', { name: /^Strict/ })
+  const body = (calls: Call[], method: string, path: string) => JSON.parse(only(calls, method, path).init.body as string) as { strict_required_skills: boolean }
+
+  it('explains both settings and starts off for a new profile', async () => {
+    stubApi(emptyRoutes())
+    renderPage()
+
+    await screen.findByLabelText('Required skills')
+    expect(strictSwitch()).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByText('Off: jobs with at least one required skill are listed, the ones with the most come first. On: only jobs that have every required skill.')).toBeInTheDocument()
+  })
+
+  it('sends false when a new profile is created without touching it', async () => {
+    const calls = stubApi({ ...emptyRoutes(), ...savedRoute('Backend engineer') })
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('What you are looking for'), 'Backend roles')
+    await user.click(screen.getByRole('button', { name: /create profile/i }))
+
+    await waitFor(() => expect(named(calls, 'POST', '/profiles')).toHaveLength(1))
+    expect(body(calls, 'POST', '/profiles').strict_required_skills).toBe(false)
+  })
+
+  it('sends true when a new profile is created with it on', async () => {
+    const calls = stubApi({ ...emptyRoutes(), ...savedRoute('Backend engineer') })
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('What you are looking for'), 'Backend roles')
+    await user.click(strictSwitch())
+    await user.click(screen.getByRole('button', { name: /create profile/i }))
+
+    await waitFor(() => expect(named(calls, 'POST', '/profiles')).toHaveLength(1))
+    expect(body(calls, 'POST', '/profiles').strict_required_skills).toBe(true)
+  })
+
+  it('loads the saved value when editing and sends the change back', async () => {
+    const calls = stubApi({
+      'GET /me': reply(200, ME),
+      'GET /profiles': reply(200, { items: [{ ...PROFILE, strict_required_skills: true }] }),
+      'PUT /profiles/1': reply(200, { ...PROFILE, strict_required_skills: false }),
+    })
+    renderPage()
+    const user = userEvent.setup()
+
+    await screen.findByLabelText('Required skills')
+    expect(strictSwitch()).toHaveAttribute('aria-checked', 'true')
+    await user.click(strictSwitch())
+    await user.click(screen.getByRole('button', { name: /save changes/i }))
+
+    await waitFor(() => expect(named(calls, 'PUT', '/profiles/1')).toHaveLength(1))
+    expect(body(calls, 'PUT', '/profiles/1').strict_required_skills).toBe(false)
   })
 })
 

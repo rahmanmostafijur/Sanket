@@ -12,14 +12,15 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Skeleton } from '@/components/ui/primitives'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { activeFilterCount, EMPTY_FILTERS, matchesFilters, type JobFilters } from '@/features/jobs/filters'
+import { compareOptionalMatches } from '@/features/match/rank'
 import { useActiveProfile, useClearSaved, useMatchIndex, useSavedJobs, useSetSaved, type SavedEntry } from '@/hooks/data'
 import { jobDate, monthlyUsd, relativeTime } from '@/lib/format'
 import { toast } from '@/stores/toasts'
 
 type ListedEntry = SavedEntry & { job: Job }
 
-function sorter(sort: SortKey, score: (entry: ListedEntry) => number): (a: ListedEntry, b: ListedEntry) => number {
-  if (sort === 'match') return (a, b) => score(b) - score(a)
+function sorter(sort: SortKey, matchOf: (entry: ListedEntry) => Match | undefined): (a: ListedEntry, b: ListedEntry) => number {
+  if (sort === 'match') return (a, b) => compareOptionalMatches(matchOf(a), matchOf(b))
   if (sort === 'newest') return (a, b) => Date.parse(jobDate(b.job)) - Date.parse(jobDate(a.job))
   if (sort === 'salary') return (a, b) => (monthlyUsd(b.job.extracted?.salary) ?? -1) - (monthlyUsd(a.job.extracted?.salary) ?? -1)
   return (a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt)
@@ -54,8 +55,8 @@ export default function SavedJobsPage() {
   const listed = useMemo(() => all.filter((entry): entry is ListedEntry => entry.job !== null), [all])
   const removed = useMemo(() => all.filter((entry) => entry.job === null), [all])
   const shown = useMemo(() => {
-    const score = (entry: ListedEntry) => matchIndex.get(entry.jobId)?.score ?? -1
-    return listed.filter((entry) => matchesFilters(entry.job, filters)).sort(sorter(sort, score))
+    const matchOfEntry = (entry: ListedEntry) => matchIndex.get(entry.jobId)
+    return listed.filter((entry) => matchesFilters(entry.job, filters)).sort(sorter(sort, matchOfEntry))
   }, [listed, filters, sort, matchIndex])
 
   const clearAll = () => {

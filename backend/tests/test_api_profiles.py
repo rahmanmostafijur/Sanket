@@ -72,7 +72,7 @@ def test_the_same_create_twice_is_one_profile_and_returns_200(clean_db: Engine) 
     assert (first.status_code, second.status_code) == (201, 200)
     assert second.json()["id"] == first.json()["id"]
     assert len(client.get("/profiles").json()["items"]) == 1
-    assert len(queue.pending()) == 1
+    assert len(queue.pending()) == 2  # an embedding and a matching task, each queued once
 
 
 def test_the_same_name_with_different_content_is_409(clean_db: Engine) -> None:

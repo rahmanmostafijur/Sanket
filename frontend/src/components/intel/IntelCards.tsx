@@ -4,8 +4,10 @@ import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Match, Profile } from '@/api/types'
 import { CompanyAvatar } from '@/components/jobs/CompanyAvatar'
+import { PREPARING_NOTE } from '@/features/match/status'
 import { useFeedEntries } from '@/hooks/useFeedEntries'
 import { useLiveStatus } from '@/hooks/useLiveStatus'
+import { CoverageLabel } from '@/components/match/CoverageLabel'
 import { MatchRing } from '@/components/match/MatchVisuals'
 import { Card, Skeleton, StatusDot } from '@/components/ui/primitives'
 import { cn } from '@/lib/cn'
@@ -20,7 +22,7 @@ function HeaderLink({ to, children }: { to: string; children: ReactNode }) {
   )
 }
 
-export function LiveFeedCard({ matches, isLoading, className }: { matches: readonly Match[]; isLoading: boolean; className?: string }) {
+export function LiveFeedCard({ matches, isLoading, preparing = false, className }: { matches: readonly Match[]; isLoading: boolean; /** The profile's matches are still being scored. */ preparing?: boolean; className?: string }) {
   const status = useLiveStatus()
   const entries = useFeedEntries(matches, 4)
   return (
@@ -35,6 +37,8 @@ export function LiveFeedCard({ matches, isLoading, className }: { matches: reado
       <div className="relative mt-5">
         {isLoading ? (
           <div className="space-y-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
+        ) : entries.length === 0 && preparing ? (
+          <p className="py-6 text-center text-[13px] leading-relaxed text-muted"><span className="block font-medium text-fg-2">Preparing your matches</span>{PREPARING_NOTE}</p>
         ) : entries.length === 0 ? (
           <p className="py-6 text-center text-[13px] leading-relaxed text-muted">No matches yet. New matches for your profile appear here as they happen.</p>
         ) : (
@@ -64,6 +68,7 @@ export function LiveFeedCard({ matches, isLoading, className }: { matches: reado
                       </span>
                     </span>
                   </Link>
+                  <CoverageLabel match={match} className="mt-2" />
                 </motion.li>
               ))}
             </AnimatePresence>

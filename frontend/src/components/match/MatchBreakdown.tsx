@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/primitives'
 import { cautions, explainMatch, filterRows, scoreParts } from '@/features/match/explain'
 import { cn } from '@/lib/cn'
 import { percent } from '@/lib/format'
+import { CoverageLabel } from './CoverageLabel'
 import { MatchBar } from './MatchVisuals'
 
 const PART_COLORS = { cosine: 'var(--color-accent)', skills: 'var(--color-info)', title: 'var(--color-violet)' } as const
@@ -43,12 +44,14 @@ export function MatchBreakdown({ match }: { match: Match }) {
   const parts = scoreParts(components)
   const filters = filterRows(components)
   const skills = components.skills
+  const semanticMissing = components.cosine !== undefined && components.cosine.part === null
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <h2 className="text-[16px] font-semibold text-fg">Your Match Breakdown</h2>
         <span className="text-[13px] text-muted">Score <span className="font-semibold text-fg tabular">{percent(match.score)}%</span></span>
       </div>
+      <CoverageLabel match={match} className="mt-3" />
       {parts.length ? (
         <ul className="mt-5 space-y-4">
           {parts.map((part, index) => (
@@ -64,13 +67,13 @@ export function MatchBreakdown({ match }: { match: Match }) {
       ) : (
         <p className="mt-4 text-[13px] text-muted">This match has no score breakdown recorded.</p>
       )}
+      {semanticMissing ? <p className="mt-4 text-[12.5px] text-muted">No semantic score for this match: it was scored on skills and keywords.</p> : null}
 
       {skills ? (
         <div className="mt-6 space-y-4 border-t border-line pt-5">
           <SkillGroup title="Strong matches" skills={skills.required_hits} tone="strong" />
           <SkillGroup title="Bonus skills" skills={skills.preferred_hits} tone="bonus" />
           <SkillGroup title="Missing skills" skills={skills.required_missing} tone="missing" />
-          {!skills.job_skills_known ? <p className="text-[12.5px] text-muted">The posting lists no skills to compare.</p> : null}
         </div>
       ) : null}
 

@@ -53,7 +53,6 @@ def test_all_three_parts_are_blended_by_weight() -> None:
             "preferred_skills": ("PostgreSQL",),
             "desired_titles": ("Backend Engineer",),
         },
-        required_skills_min_fraction=0.5,
     )
 
     # cosine part 0.5; skills: required hit Python (1 of 2), preferred hit PostgreSQL (1 of 1):
@@ -102,15 +101,14 @@ def test_skills_are_compared_ignoring_case_and_spacing() -> None:
     assert result.components["skills"]["preferred_hits"] == ["PYTHON", "machine learning"]
 
 
-def test_a_job_with_no_extracted_skills_is_not_judged_on_skills() -> None:
+def test_a_job_with_no_skills_at_all_has_none_of_the_profiles_skills() -> None:
     result = score(
         job_kwargs={"skills": ()},
         profile_kwargs={"preferred_skills": ("Python",)},
     )
 
-    assert result.components["skills"]["part"] is None
-    assert result.components["skills"]["job_skills_known"] is False
-    assert result.score == pytest.approx(0.5)
+    assert result.components["skills"]["part"] == 0.0
+    assert result.components["skills"]["preferred_hits"] == []
 
 
 def test_weights_can_all_be_zero_without_dividing_by_zero() -> None:
@@ -141,10 +139,10 @@ def test_a_profile_can_override_the_threshold() -> None:
     assert lenient.is_match is True
 
 
-def test_a_cosine_below_the_minimum_is_never_a_match() -> None:
-    # Strong skills and title cannot rescue a job whose embedding is too far away.
+def test_a_cosine_below_the_minimum_is_never_a_match_without_required_skills() -> None:
+    # Strong preferred skills and title cannot rescue a job whose embedding is too far away.
     result = score(
-        profile_kwargs={"required_skills": ("Python",), "desired_titles": ("Backend Engineer",)},
+        profile_kwargs={"preferred_skills": ("Python",), "desired_titles": ("Backend Engineer",)},
         cosine=0.45,
         min_score=0.0,
     )
@@ -218,37 +216,6 @@ def test_a_filter_the_profile_does_not_set_is_not_applied() -> None:
 
     assert set(result.components["filters"].values()) == {"na"}
     assert result.components["unknown_fields"] == []
-
-
-# --- required skills ----------------------------------------------------------------------
-
-
-def test_every_required_skill_must_be_listed_by_default() -> None:
-    profile = {"required_skills": ("Python", "Kubernetes")}
-
-    result = score(profile_kwargs=profile, cosine=1.0)
-
-    assert result.components["filters"]["required_skills"] == "fail"
-    assert result.components["skills"]["required_missing"] == ["Kubernetes"]
-    assert result.is_match is False
-
-
-def test_a_lower_required_fraction_allows_some_missing_skills() -> None:
-    profile = {"required_skills": ("Python", "PostgreSQL", "Kubernetes", "Go")}
-
-    half = score(profile_kwargs=profile, required_skills_min_fraction=0.5)
-    most = score(profile_kwargs=profile, required_skills_min_fraction=0.75)
-
-    assert half.components["filters"]["required_skills"] == "pass"  # 2 of 4
-    assert most.components["filters"]["required_skills"] == "fail"  # needs 3 of 4
-
-
-def test_a_job_without_extracted_skills_passes_the_required_filter_annotated() -> None:
-    result = score(job_kwargs={"skills": ()}, profile_kwargs={"required_skills": ("Python",)})
-
-    assert result.components["filters"]["required_skills"] == "unknown"
-    assert "required_skills" in result.components["unknown_fields"]
-    assert result.passed_filters is True
 
 
 # --- annotations and stability --------------------------------------------------------------

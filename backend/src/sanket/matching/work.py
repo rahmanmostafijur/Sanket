@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Connection, exists, select
+from sqlalchemy import Connection, exists, func, or_, select
 
 from sanket.embeddings.client import EmbeddingSpec
 from sanket.models import (
@@ -101,8 +101,7 @@ def job_work(
 ) -> list[WorkItem]:
     """`match_job` for live jobs with an embedding (those whose embedding changed since
     `since`, if given), and a withdrawing `match_job` for every job that still holds an active
-    match but has died or lost its embedding. With `job_id`, just that job, one way or the
-    other."""
+    match but has died. With `job_id`, just that job, one way or the other."""
     alive = _alive_embedding(spec)
     if job_id is not None:
         alive = alive.where(JobEmbedding.job_id == job_id)
@@ -117,10 +116,12 @@ def job_work(
 def _withdrawing_items(
     conn: Connection, spec: EmbeddingSpec, job_id: int | None, already: set[int]
 ) -> list[WorkItem]:
-    alive = _alive_embedding(spec).where(JobEmbedding.job_id == JobMatch.job_id).exists()
+    # Only a job that has died loses its matches; a live job without an embedding (yet) keeps
+    # the matches made from its skills and text.
     stmt = (
         select(JobMatch.job_id)
-        .where(JobMatch.status == MatchStatus.ACTIVE, ~alive)
+        .join(Job, Job.id == JobMatch.job_id)
+        .where(JobMatch.status == MatchStatus.ACTIVE, Job.posting_count == 0)
         .distinct()
         .order_by(JobMatch.job_id)
     )
@@ -128,10 +129,17 @@ def _withdrawing_items(
         stmt = stmt.where(JobMatch.job_id == job_id)
     ids = [jid for jid in conn.execute(stmt).scalars() if jid not in already]
     if job_id is not None and not ids and job_id not in already:
-        # A job that holds no active match and has no embedding: nothing to withdraw, but the
+        # A job that holds no active match and is not embedded: nothing to withdraw, but the
         # caller asked for it by id, so a withdrawing task keeps the answer uniform.
         ids = [job_id]
     return [_job_item(jid, NO_EMBEDDING) for jid in ids]
+
+
+def _lists_skills() -> Any:
+    return or_(
+        func.jsonb_array_length(Profile.criteria["required_skills"]) > 0,
+        func.jsonb_array_length(Profile.criteria["preferred_skills"]) > 0,
+    )
 
 
 def profile_work(
@@ -141,7 +149,8 @@ def profile_work(
     profile_id: int | None = None,
     since: datetime | None = None,
 ) -> list[WorkItem]:
-    """`match_profile` for every profile that is embedded for `spec` and for every switched-off
+    """`match_profile` for every profile that is embedded for `spec`, every one that lists
+    skills (matched on skills alone until its embedding is ready) and every switched-off
     profile (whose matches must be withdrawn), optionally only those changed since `since`."""
     embedding_hash = (
         select(ProfileEmbedding.content_hash)
@@ -159,7 +168,11 @@ def profile_work(
     )
     stmt = (
         select(Profile.id, Profile.content_hash, embedding_hash.label("embedding_hash"))
-        .where(((Profile.embedding_status == EmbeddingStatus.READY) & embedded) | ~Profile.active)
+        .where(
+            ((Profile.embedding_status == EmbeddingStatus.READY) & embedded)
+            | ~Profile.active
+            | _lists_skills()
+        )
         .order_by(Profile.id)
     )
     if profile_id is not None:

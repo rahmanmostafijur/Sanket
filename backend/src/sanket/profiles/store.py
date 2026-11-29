@@ -34,6 +34,8 @@ class ProfileRow:
     updated_at: datetime
     # The account that owns the profile; None for API-key and development owners.
     user_id: uuid.UUID | None = None
+    matched_content_hash: str | None = None
+    matched_with_embeddings: bool = False
 
 
 @dataclass(frozen=True)
@@ -197,6 +199,19 @@ def mark_embedding(
         .values(
             embedding_status=status, embedding_error=(error or None) and error[:MAX_ERROR_CHARS]
         )
+    )
+    return bool(conn.execute(stmt).rowcount)
+
+
+def mark_matched(
+    conn: Connection, profile_id: int, profile_hash: str, *, with_embeddings: bool
+) -> bool:
+    """Record that matching completed for the profile's content `profile_hash`, but only while
+    it still has that content (a save made meanwhile keeps the profile "preparing")."""
+    stmt = (
+        update(Profile)
+        .where(Profile.id == profile_id, Profile.content_hash == profile_hash)
+        .values(matched_content_hash=profile_hash, matched_with_embeddings=with_embeddings)
     )
     return bool(conn.execute(stmt).rowcount)
 

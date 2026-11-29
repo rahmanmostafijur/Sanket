@@ -425,6 +425,13 @@ class Profile(Base):
         String(20), server_default="pending", nullable=False
     )
     embedding_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The `content_hash` a matching run last completed for, and whether that run could use the
+    # profile's embedding (false: skills and keywords only). While they differ from the current
+    # hash the profile is still being prepared.
+    matched_content_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    matched_with_embeddings: Mapped[bool] = mapped_column(
+        Boolean, server_default="false", nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

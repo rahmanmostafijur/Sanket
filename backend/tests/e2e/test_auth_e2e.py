@@ -57,7 +57,7 @@ class Auth:
         self.client = TestClient(self.app)
         self.alice_profile = p.create_profile(self.client, data.PROFILE_BODY, ALICE)["id"]
         self.bob_profile = p.create_profile(self.client, data.PROFILE_BODY, BOB)["id"]
-        assert p.drain_queue(stack) == 4  # embed and match each profile; no jobs exist yet
+        assert p.drain_queue(stack) == 6  # embed, match, then match again, for each profile
 
     def matches(self, profile_id: int, headers: dict[str, str]) -> list[dict[str, Any]]:
         return p.matches_of(self.client, profile_id, headers=headers)

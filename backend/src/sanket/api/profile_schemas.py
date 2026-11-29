@@ -19,6 +19,10 @@ from sanket.search.attribution import source_info
 EmbeddingStatusName = Literal["pending", "ready", "failed"]
 # Why a profile is not ready, in words that are safe to show: never the provider's own text.
 EmbeddingNote = Literal["quota", "error"]
+# Where the matching of a profile stands: `preparing` until the jobs we already have have been
+# scored, `limited` when that was done on skills and keywords alone because the embedding is
+# not available (yet), `ready` when it used the embedding too.
+MatchingStatusName = Literal["preparing", "limited", "ready"]
 _QUOTA_MARKERS = ("429", "resource_exhausted", "quota", "rate limit")
 MAX_MATCH_PAGE = 100
 DEFAULT_MATCH_PAGE = 50
@@ -32,12 +36,21 @@ def embedding_note_of(status: str, error: str | None) -> EmbeddingNote | None:
     return "quota" if any(marker in lowered for marker in _QUOTA_MARKERS) else "error"
 
 
+def matching_status_of(row: ProfileRow) -> MatchingStatusName:
+    if row.matched_content_hash != row.content_hash:
+        return "preparing"
+    if row.matched_with_embeddings or not row.active:
+        return "ready"
+    return "preparing" if row.embedding_status == "ready" else "limited"
+
+
 class ProfileOut(BaseModel):
     id: int
     name: str
     active: bool
     desired_titles: list[str]
     required_skills: list[str]
+    strict_required_skills: bool
     preferred_skills: list[str]
     seniorities: list[str]
     work_modes: list[str]
@@ -57,6 +70,12 @@ class ProfileOut(BaseModel):
         "it failed: `quota` when the embedding provider's quota is used up (a retry is "
         "scheduled), `error` for any other failure.",
     )
+    matching_status: MatchingStatusName = Field(
+        description="`preparing` until the jobs we already have have been scored for the "
+        "current criteria, `limited` when they were scored on skills and keywords alone "
+        "because the embedding is not available (it is refined once it is), `ready` "
+        "otherwise."
+    )
     created_at: datetime
     updated_at: datetime
 
@@ -69,6 +88,7 @@ class ProfileOut(BaseModel):
             active=row.active,
             desired_titles=criteria.get("desired_titles", []),
             required_skills=criteria.get("required_skills", []),
+            strict_required_skills=criteria.get("strict_required_skills", False),
             preferred_skills=criteria.get("preferred_skills", []),
             seniorities=criteria.get("seniorities", []),
             work_modes=criteria.get("work_modes", []),
@@ -79,6 +99,7 @@ class ProfileOut(BaseModel):
             min_score_override=criteria.get("min_score_override"),
             embedding_status=row.embedding_status,  # type: ignore[arg-type]
             embedding_note=embedding_note_of(row.embedding_status, row.embedding_error),
+            matching_status=matching_status_of(row),
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
@@ -99,6 +120,7 @@ class ProfilePatch(BaseModel):
     required_skills: list[limits.Skill] | None = Field(
         default=None, max_length=limits.MAX_REQUIRED_SKILLS
     )
+    strict_required_skills: bool | None = None
     preferred_skills: list[limits.Skill] | None = Field(
         default=None, max_length=limits.MAX_PREFERRED_SKILLS
     )
@@ -141,6 +163,12 @@ class MatchOut(BaseModel):
     score: float = Field(description="0 to 1; see `components` for how it was reached.")
     status: Literal["active", "withdrawn"]
     components: dict[str, Any]
+    required_matched: int = Field(
+        description="How many of the profile's required skills the job has; matches are "
+        "ranked by it first, then by `score`."
+    )
+    required_total: int = Field(description="How many required skills the profile lists.")
+    required_missing: list[str] = Field(description="The required skills the job lacks.")
     created_at: datetime
     updated_at: datetime
     job: MatchedJob | None = Field(description="Null if the job no longer exists.")
@@ -153,6 +181,9 @@ class MatchOut(BaseModel):
             score=item.score,
             status=item.status,  # type: ignore[arg-type]
             components=item.components,
+            required_matched=_coverage(item.components, "required_matched"),
+            required_total=_coverage(item.components, "required_total"),
+            required_missing=list(item.components.get("skills", {}).get("required_missing", [])),
             created_at=item.created_at,
             updated_at=item.updated_at,
             job=_matched_job(item),
@@ -171,6 +202,12 @@ class MatchEventOut(MatchOut):
         base = MatchOut.from_item(item)
         fields = {name: getattr(base, name) for name in MatchOut.model_fields}
         return cls(**fields, reactivated=reactivated)
+
+
+def _coverage(components: dict[str, Any], name: str) -> int:
+    """The coverage counts of a stored match (0 for one made before they were recorded)."""
+    value = components.get("coverage", {}).get(name, 0)
+    return value if isinstance(value, int) else 0
 
 
 def _matched_job(item: MatchItem) -> MatchedJob | None:

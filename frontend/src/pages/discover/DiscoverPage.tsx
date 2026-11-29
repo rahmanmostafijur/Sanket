@@ -2,7 +2,7 @@ import { ArrowRight, Info, LayoutGrid, List, LoaderCircle, Search, SearchX, Spar
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import type { Job, SearchItem, SearchMode } from '@/api/types'
+import type { Job, Match, SearchItem, SearchMode } from '@/api/types'
 import { GuestPrompt } from '@/components/auth/GuestPrompt'
 import { FilterChips, type SortKey } from '@/components/jobs/FilterChips'
 import { JobCard, JobCardSkeleton } from '@/components/jobs/JobCard'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { Segmented, UnderlineTabs } from '@/components/ui/Tabs'
 import { activeFilterCount, EMPTY_FILTERS, filtersFromParams, filtersToApi, filtersToParams, type JobFilters } from '@/features/jobs/filters'
+import { compareOptionalMatches } from '@/features/match/rank'
 import { useActiveProfile, useJobList, useMatchIndex, useSearch } from '@/hooks/data'
 import { useIsGuest } from '@/lib/auth'
 import { cn } from '@/lib/cn'
@@ -71,8 +72,8 @@ function SearchBar({ initial, onSubmit }: { initial: string; onSubmit: (q: strin
 }
 
 /** Relevance and newest come sorted from the API; match and salary are sorted over what is loaded. */
-function sortItems<T extends Job>(items: T[], sort: SortKey, score: (jobId: number) => number): T[] {
-  if (sort === 'match') return [...items].sort((a, b) => score(b.job_id) - score(a.job_id))
+function sortItems<T extends Job>(items: T[], sort: SortKey, matchOf: (jobId: number) => Match | undefined): T[] {
+  if (sort === 'match') return [...items].sort((a, b) => compareOptionalMatches(matchOf(a.job_id), matchOf(b.job_id)))
   if (sort === 'salary') return [...items].sort((a, b) => (monthlyUsd(b.extracted?.salary) ?? -1) - (monthlyUsd(a.extracted?.salary) ?? -1))
   return items
 }
@@ -127,7 +128,7 @@ export default function DiscoverPage() {
     () => (browsing ? browseQuery.data?.pages : searchQuery.data?.pages)?.flatMap((page) => page.items) ?? [],
     [browsing, browseQuery.data, searchQuery.data],
   )
-  const shown = useMemo(() => sortItems(loaded, effectiveSort, (id) => matchIndex.get(id)?.score ?? -1), [loaded, effectiveSort, matchIndex])
+  const shown = useMemo(() => sortItems(loaded, effectiveSort, (id) => matchIndex.get(id)), [loaded, effectiveSort, matchIndex])
   const filterCount = activeFilterCount(filters)
   const filterNote = filterCount ? ` · ${filterCount} filter${filterCount > 1 ? 's' : ''}` : ''
   const tabCount = (value: Lens) => (!browsing && value === lens && first ? first.total_candidates : undefined)

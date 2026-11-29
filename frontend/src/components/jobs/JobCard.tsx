@@ -2,6 +2,7 @@ import { Banknote, Bookmark, BookmarkCheck, ExternalLink } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
 import type { Job, Match, MatchedBy } from '@/api/types'
+import { CoverageLabel } from '@/components/match/CoverageLabel'
 import { MatchBadge, MatchBar, MatchRing } from '@/components/match/MatchVisuals'
 import { Chip } from '@/components/ui/primitives'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -135,6 +136,7 @@ export function JobCard({ job, match, matchedBy, variant = 'list', index = 0 }: 
         <div className="flex flex-wrap gap-1.5">
           {tags.map((tag) => <Chip key={tag}>{tag}</Chip>)}
         </div>
+        {match ? <CoverageLabel match={match} /> : null}
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3.5">
           <div className="min-w-0">
             <SourceLine job={job} />
@@ -177,6 +179,7 @@ export function JobCard({ job, match, matchedBy, variant = 'list', index = 0 }: 
             {tags.map((tag) => <Chip key={tag}>{tag}</Chip>)}
             {salary ? <span className="text-[13px] text-fg-2 sm:hidden">{salary}</span> : null}
           </div>
+          {match ? <CoverageLabel match={match} className="mt-3" /> : null}
           {skills.length || score !== null || matchedBy ? <div className="mt-4 flex items-center gap-4">
             <p className="min-w-0 flex-1 truncate text-[13.5px] text-fg-2">
               {skills.length ? <>Skills: {skills.slice(0, 5).join(', ')}</> : null}

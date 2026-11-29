@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { Match } from '@/api/types'
+import { compareMatches } from '@/features/match/rank'
 import { useLiveFeed } from '@/stores/liveFeed'
 
 export interface FeedEntry {
@@ -10,16 +11,18 @@ export interface FeedEntry {
   isNew: boolean
 }
 
-/** Live events received this session first, then the most recent stored matches. */
+/**
+ * Stored matches and the live events received this session, in the shared ranking order
+ * (features/match/rank.ts). A live match takes its place in that order and keeps its "new" marker.
+ */
 export function useFeedEntries(matches: readonly Match[], limit: number): FeedEntry[] {
   const received = useLiveFeed((s) => s.received)
   return useMemo(() => {
-    const live = received.map(({ event, receivedAt }) => ({ match: event as Match, at: new Date(receivedAt).toISOString(), isNew: true }))
+    const live = received
+      .filter(({ event }) => event.status === 'active')
+      .map(({ event, receivedAt }) => ({ match: event as Match, at: new Date(receivedAt).toISOString(), isNew: true }))
     const liveIds = new Set(live.map((entry) => entry.match.id))
-    const recent = [...matches]
-      .filter((match) => !liveIds.has(match.id))
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-      .map((match) => ({ match, at: match.created_at, isNew: false }))
-    return [...live, ...recent].slice(0, limit)
+    const stored = matches.filter((match) => !liveIds.has(match.id)).map((match) => ({ match, at: match.created_at, isNew: false }))
+    return [...live, ...stored].sort((a, b) => compareMatches(a.match, b.match)).slice(0, limit)
   }, [received, matches, limit])
 }

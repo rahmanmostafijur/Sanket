@@ -10,6 +10,7 @@ import { FilterMenu } from '@/components/ui/FilterMenu'
 import { Card, Skeleton } from '@/components/ui/primitives'
 import { ErrorState } from '@/components/ui/States'
 import { useCareer } from '@/hooks/career'
+import { LIMITED_NOTE, PREPARING_NOTE } from '@/features/match/status'
 import { useActiveProfile, useDeleteProfile, useMe, useSaveProfile } from '@/hooks/data'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
@@ -54,6 +55,7 @@ const EMPTY: ProfileWrite = {
   locations: [],
   summary: '',
   min_score_override: null,
+  strict_required_skills: false,
 }
 
 function toWrite(profile: Profile): ProfileWrite {
@@ -70,8 +72,11 @@ function toWrite(profile: Profile): ProfileWrite {
     locations: profile.locations,
     summary: profile.summary,
     min_score_override: profile.min_score_override,
+    strict_required_skills: profile.strict_required_skills,
   }
 }
+
+const STRICT_HELP = 'Off: jobs with at least one required skill are listed, the ones with the most come first. On: only jobs that have every required skill.'
 
 function countryCode(raw: string): string | null {
   const code = raw.trim().toUpperCase()
@@ -82,14 +87,14 @@ interface StatusView {
   icon: ReactNode
   text: string
   className: string
-  /** Why the profile is not ready yet, when the API says. */
-  note?: string
+  /** Why matching is not complete yet, when the API says. Never provider text. */
+  notes: string[]
 }
 
 const PENDING_ICON = <CircleDashed className="size-4 animate-spin [animation-duration:3s]" />
 const PENDING_STYLE = 'text-amber border-amber/25 bg-amber/[0.07]'
 
-function statusOf(profile: Profile): StatusView {
+function embeddingStatusOf(profile: Profile): Omit<StatusView, 'notes'> & { note?: string } {
   switch (profile.embedding_status) {
     case 'ready':
       return { icon: <CircleCheck className="size-4" />, text: 'Ready: being matched', className: 'text-accent border-accent/25 bg-accent/[0.07]' }
@@ -110,6 +115,21 @@ function statusOf(profile: Profile): StatusView {
         className: PENDING_STYLE,
         note: profile.embedding_note === 'error' ? 'A step failed; retrying automatically.' : undefined,
       }
+  }
+}
+
+/** A failed or delayed embedding says more than "Preparing", so it keeps its own badge. */
+function keepsOwnBadge(profile: Profile): boolean {
+  return profile.embedding_status === 'failed' || (profile.embedding_status === 'pending' && profile.embedding_note === 'quota')
+}
+
+function statusOf(profile: Profile): StatusView {
+  const { note, ...embedding } = embeddingStatusOf(profile)
+  const notes = [note, profile.matching_status === 'preparing' ? PREPARING_NOTE : undefined, profile.matching_status === 'limited' ? LIMITED_NOTE : undefined]
+  const preparing = profile.matching_status === 'preparing' && !keepsOwnBadge(profile)
+  return {
+    ...(preparing ? { icon: PENDING_ICON, text: 'Preparing', className: PENDING_STYLE } : embedding),
+    notes: notes.filter((item): item is string => item !== undefined),
   }
 }
 
@@ -292,7 +312,7 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
         <div className="mb-5 flex flex-wrap items-center gap-3 text-[13px]">
           <span className={cn('inline-flex h-7 items-center gap-1.5 rounded-full border px-3 font-medium', status.className)}>{status.icon}{status.text}</span>
           <span className="text-subtle">Updated {relativeTime(editing.updated_at)}</span>
-          {status.note ? <p className="basis-full text-[13px] text-muted">{status.note}</p> : null}
+          {status.notes.map((note) => <p key={note} className="basis-full text-[13px] text-muted">{note}</p>)}
         </div>
       ) : null}
       {topMessage ? <p role="alert" className="mb-5 rounded-xl border border-danger/30 bg-danger/[0.07] px-4 py-3 text-[13.5px] text-danger">{topMessage}</p> : null}
@@ -319,17 +339,23 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
           <SwitchRow checked={form.active} onCheckedChange={(v) => set('active', v)} label="Active" description="Inactive profiles keep their matches but receive no new ones." />
         </Section>
 
-        <Section title="Roles and skills" description="Required skills are a hard filter; preferred skills raise the score.">
+        <Section title="Roles and skills" description="Required skills decide which jobs are listed; preferred skills raise the score.">
           <Filled label="From career profile" on={filled.has('profile.desired_titles')}>
             <Field label="Preferred roles" htmlFor={ids.titles} fieldKey="profile.desired_titles" error={error('desired_titles')} hint={`Up to ${LIMITS.titles}. Press Enter after each.`}>
               <TagInput id={ids.titles} value={form.desired_titles} onChange={(v) => set('desired_titles', v)} max={LIMITS.titles} maxLength={100} placeholder="Senior Backend Engineer" />
             </Field>
           </Filled>
           <Filled label="From career profile" on={filled.has('profile.required_skills')}>
-            <Field label="Required skills" htmlFor={ids.required} fieldKey="profile.required_skills" error={error('required_skills')} hint={`Up to ${LIMITS.required}. A job must list them to match.`}>
+            <Field label="Required skills" htmlFor={ids.required} fieldKey="profile.required_skills" error={error('required_skills')} hint={`Up to ${LIMITS.required}. Jobs that list more of them come first.`}>
               <TagInput id={ids.required} value={form.required_skills} onChange={(v) => set('required_skills', v)} max={LIMITS.required} tone="accent" placeholder="Python" />
             </Field>
           </Filled>
+          <SwitchRow
+            checked={form.strict_required_skills}
+            onCheckedChange={(v) => set('strict_required_skills', v)}
+            label="Strict"
+            description={STRICT_HELP}
+          />
           <Filled label="From career profile" on={filled.has('profile.preferred_skills')}>
             <Field label="Preferred skills" htmlFor={ids.preferred} fieldKey="profile.preferred_skills" error={error('preferred_skills')} hint={`Up to ${LIMITS.preferred}.`}>
               <TagInput id={ids.preferred} value={form.preferred_skills} onChange={(v) => set('preferred_skills', v)} max={LIMITS.preferred} tone="info" placeholder="Docker" />

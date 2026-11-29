@@ -356,13 +356,14 @@ def test_a_saved_profile_is_embedded_and_matched_through_the_in_memory_queue(
         db_engine=clean_db,
     )
     profile = saved.profile
-    assert [t.task_name for t in queue.pending()] == [TASK_EMBED_PROFILE]
+    assert [t.task_name for t in queue.pending()] == [TASK_EMBED_PROFILE, TASK_MATCH_PROFILE]
     assert queue.pending()[0].key == embed_profile_key(profile.id, profile.content_hash)
 
     deps = deps_for(clean_db, queue=queue, notifier=notifier)
     ran = queue.run_pending(build_registry(deps))
 
-    assert ran == 2
+    # embed, the match queued at save time, and the match the embedding chained (a no-op)
+    assert ran == 3
     assert status_of(clean_db, profile.id) == EmbeddingStatus.READY
     [row] = match_rows(clean_db)
     assert row["job_id"] == job_id and row["profile_id"] == profile.id

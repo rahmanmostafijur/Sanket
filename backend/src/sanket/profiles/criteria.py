@@ -63,7 +63,12 @@ class ProfileCriteria(BaseModel):
     required_skills: list[Skill] = Field(
         default_factory=list,
         max_length=MAX_REQUIRED_SKILLS,
-        description="Skills a job must list (see MATCH_REQUIRED_SKILLS_MIN_FRACTION).",
+        description="Skills that rank jobs first: the more of them a job has, the higher it "
+        "is listed. A job with none of them is left out.",
+    )
+    strict_required_skills: bool = Field(
+        default=False,
+        description="List only jobs that have every required skill.",
     )
     preferred_skills: list[Skill] = Field(
         default_factory=list,

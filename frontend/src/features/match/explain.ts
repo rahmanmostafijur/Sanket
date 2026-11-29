@@ -23,7 +23,7 @@ const FILTER_LABELS: Record<string, string> = {
 
 export function scoreParts(components: MatchComponents): ScorePart[] {
   const parts: ScorePart[] = []
-  if (components.cosine) parts.push({ key: 'cosine', label: 'Semantic fit', value: components.cosine.part, weight: components.cosine.weight })
+  if (components.cosine && components.cosine.part !== null) parts.push({ key: 'cosine', label: 'Semantic fit', value: components.cosine.part, weight: components.cosine.weight })
   if (components.skills?.part != null) parts.push({ key: 'skills', label: 'Skills', value: components.skills.part, weight: components.skills.weight })
   if (components.title?.part != null) parts.push({ key: 'title', label: 'Title', value: components.title.part, weight: components.title.weight })
   return parts
@@ -52,11 +52,10 @@ export function explainMatch(components: MatchComponents): string[] {
   const skills = components.skills
   if (skills?.required_hits.length) reasons.push(`It asks for ${list(skills.required_hits)}, which your profile requires.`)
   if (skills?.preferred_hits.length) reasons.push(`It also lists ${list(skills.preferred_hits)} from your preferred skills.`)
-  if (skills && !skills.job_skills_known) reasons.push('The posting names no skills, so skills did not count against it.')
   if (components.title?.best && components.title.part != null && components.title.part > 0) {
     reasons.push(`The title is close to “${components.title.best}”, one of the roles you want.`)
   }
-  if (components.cosine) reasons.push(`Overall, the posting reads ${percent(components.cosine.value)}% similar to your profile summary and goals.`)
+  if (components.cosine && components.cosine.value !== null) reasons.push(`Overall, the posting reads ${percent(components.cosine.value)}% similar to your profile summary and goals.`)
   const passed = filterRows(components).filter((row) => row.state === 'pass').map((row) => row.label.toLowerCase())
   if (passed.length) reasons.push(`It fits your ${list(passed)} preferences.`)
   if (components.location_match === true) reasons.push('Its location is one you listed.')

@@ -24,6 +24,7 @@ const FORM: ProfileWrite = {
   locations: [],
   summary: '',
   min_score_override: null,
+  strict_required_skills: false,
 }
 
 function invalid(...details: { loc: (string | number)[]; msg: string }[]): ApiError {

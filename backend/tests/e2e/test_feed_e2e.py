@@ -61,7 +61,7 @@ class Feed:
         self.client_b = TestClient(self.app_b)
         self.profile_a: int = p.create_profile(self.client_a, data.PROFILE_BODY)["id"]
         self.profile_b: int = p.create_profile(self.client_b, data.PROFILE_BODY)["id"]
-        assert p.drain_queue(stack) == 4  # embed and match each profile; no jobs exist yet
+        assert p.drain_queue(stack) == 6  # embed, match, then match again, for each profile
 
     def stream_path(self, profile_id: int) -> str:
         return f"/profiles/{profile_id}/matches/stream"

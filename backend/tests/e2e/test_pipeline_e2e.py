@@ -127,7 +127,7 @@ def test_a_new_profile_is_embedded_and_matched_against_the_indexed_jobs(
     profile = p.create_profile(client, data.PROFILE_BODY)
     assert profile["embedding_status"] == "pending"
 
-    assert p.drain_queue(stack) == 2  # embed the profile, then match it
+    assert p.drain_queue(stack) == 3  # embed, match at save time, match after the embedding
 
     assert client.get(f"/profiles/{profile['id']}").json()["embedding_status"] == "ready"
     matches = p.matches_of(client, profile["id"])
@@ -162,7 +162,16 @@ def test_the_profile_filters_decide_who_matches(
     stack: p.Stack, client: TestClient, first_run: p.PipelineRun
 ) -> None:
     strict = p.create_profile(
-        client, {**data.PROFILE_BODY, "name": "Strict", "required_skills": ["Python", "Kubernetes"]}
+        client,
+        {
+            **data.PROFILE_BODY,
+            "name": "Strict",
+            "required_skills": ["Python", "Kubernetes"],
+            "strict_required_skills": True,
+        },
+    )
+    loose = p.create_profile(
+        client, {**data.PROFILE_BODY, "name": "Loose", "required_skills": ["Python", "Kubernetes"]}
     )
     hybrid = p.create_profile(
         client, {**data.PROFILE_BODY, "name": "Hybrid", "work_modes": ["hybrid"]}
@@ -170,6 +179,9 @@ def test_the_profile_filters_decide_who_matches(
     p.drain_queue(stack)
 
     assert p.matched_titles(client, strict["id"]) == [data.DEVOPS]
+    # without Strict a job with only some of the required skills is listed as well
+    assert data.DEVOPS in p.matched_titles(client, loose["id"])
+    assert data.BACKEND in p.matched_titles(client, loose["id"])
     assert p.matched_titles(client, hybrid["id"]) == [data.DATA_SCIENTIST]
 
 

@@ -4,10 +4,12 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { ApiError } from '@/api/client'
 import type { CvProposal, Job, JobListParams, Match, Profile, ProfileWrite, SavedJobList, SearchParams } from '@/api/types'
 import { apiSource, type DataSource } from '@/data/source'
+import { rankMatches } from '@/features/match/rank'
+import { profilesRefetchInterval } from '@/features/match/status'
 import { useIsGuest } from '@/lib/auth'
 import { useJobRegistry } from '@/stores/jobRegistry'
 import { useLiveFeed } from '@/stores/liveFeed'
@@ -59,15 +61,35 @@ export function useImportCv() {
   return useMutation<CvProposal, unknown, File>({ mutationFn: (file) => source.importCv(file) })
 }
 
+/** Matches are scored again when a profile's matching status changes, so the lists must be read again. */
+function useRefreshMatchesOnStatusChange(profiles: readonly Profile[] | undefined): void {
+  const client = useQueryClient()
+  const { key } = useDataSource()
+  const seen = useRef<ReadonlyMap<number, string>>(new Map())
+  useEffect(() => {
+    if (!profiles) return
+    const changed = profiles.some((profile) => {
+      const before = seen.current.get(profile.id)
+      return before !== undefined && before !== profile.matching_status
+    })
+    seen.current = new Map(profiles.map((profile) => [profile.id, profile.matching_status]))
+    if (changed) void client.invalidateQueries({ queryKey: ['matches', key] })
+  }, [profiles, client, key])
+}
+
 export function useProfiles() {
   const { source, key } = useDataSource()
   const guest = useIsGuest()
   // Guests browse public pages and the live feed mounts outside every guard: no profiles without a credential.
-  return useQuery({
+  const query = useQuery({
     queryKey: ['profiles', key],
     queryFn: ({ signal }) => source.listProfiles(signal),
     enabled: !guest,
+    // Scoring the jobs we already have runs in the background: read again until it is done.
+    refetchInterval: (current) => profilesRefetchInterval(current.state.data),
   })
+  useRefreshMatchesOnStatusChange(query.data)
+  return query
 }
 
 /** The profile the app works with: the one picked in the session, else the first active one. */
@@ -86,7 +108,7 @@ export function useActiveProfile(): {
 }
 
 /**
- * Active matches of a profile, with the live events received since merged in, best first.
+ * Active matches of a profile, with the live events received since merged in, in the shared ranking order (features/match/rank.ts).
  * Every job seen is remembered so its detail page can render.
  */
 export function useMatches(profileId: number | null | undefined) {
@@ -103,7 +125,7 @@ export function useMatches(profileId: number | null | undefined) {
     const byId = new Map<number, Match>()
     for (const match of query.data ?? []) byId.set(match.id, match)
     for (const { event } of received) if (event.status === 'active') byId.set(event.id, event)
-    return [...byId.values()].filter((m) => m.status === 'active').sort((a, b) => b.score - a.score)
+    return rankMatches([...byId.values()].filter((m) => m.status === 'active'))
   }, [query.data, received])
   useEffect(() => {
     remember(matches.flatMap((match) => (match.job ? [match.job] : [])))

@@ -13,7 +13,7 @@ from sanket.profiles.service import (
 )
 from sanket.queue.base import EnqueueResult
 from sanket.queue.memory import InMemoryTaskQueue
-from sanket.queue.tasks import TASK_EMBED_PROFILE
+from sanket.queue.tasks import TASK_EMBED_PROFILE, TASK_MATCH_PROFILE
 from tests.match_helpers import OWNER, add_profile, profile_body
 
 LIMIT = 5
@@ -57,7 +57,11 @@ def test_creating_the_same_profile_again_is_idempotent(clean_db: Engine) -> None
     assert second.created is False
     assert second.profile.id == first.profile.id
     assert len(service.list_for_owner(OWNER, clean_db)) == 1
-    assert len(queue.pending()) == 1  # the same key, not queued twice
+    # an embedding and a matching task, each queued once: the same keys are not queued twice
+    assert sorted(task.task_name for task in queue.pending()) == [
+        TASK_EMBED_PROFILE,
+        TASK_MATCH_PROFILE,
+    ]
 
 
 def test_a_retry_after_a_lost_task_queues_the_embedding_again(clean_db: Engine) -> None:
@@ -153,8 +157,10 @@ def test_replacing_with_new_content_resets_the_status_and_queues_a_new_embedding
     assert updated.embedding_status == "pending"
     assert updated.content_hash != profile.content_hash
     assert updated.updated_at >= profile.updated_at
-    [task] = queue.pending()
+    [task] = queue.pending(TASK_EMBED_PROFILE)
     assert task.payload["content_hash"] == updated.content_hash
+    [matching] = queue.pending(TASK_MATCH_PROFILE)  # existing jobs are scored right away
+    assert matching.payload["content_hash"] == updated.content_hash
 
 
 def test_replacing_with_identical_content_changes_and_queues_nothing(clean_db: Engine) -> None:

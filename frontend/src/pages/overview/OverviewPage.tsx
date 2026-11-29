@@ -11,6 +11,8 @@ import { JobCard, JobCardSkeleton } from '@/components/jobs/JobCard'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { Segmented, UnderlineTabs } from '@/components/ui/Tabs'
+import { compareMatches } from '@/features/match/rank'
+import { isPreparing, PREPARING_NOTE } from '@/features/match/status'
 import { activeFilterCount, EMPTY_FILTERS, filtersToApi, filtersToParams, matchesFilters, type JobFilters } from '@/features/jobs/filters'
 import { useActiveProfile, useJobList, useMatches, useMe } from '@/hooks/data'
 import { useIsGuest } from '@/lib/auth'
@@ -25,8 +27,9 @@ import { StatCards } from './StatCards'
 type ModeTab = 'all' | 'remote' | 'onsite' | 'hybrid'
 
 const SORTERS: Record<SortKey, (a: Match, b: Match) => number> = {
-  relevance: (a, b) => b.score - a.score,
-  match: (a, b) => b.score - a.score,
+  // Both use the shared ranking: required-skill coverage, then score, then newest.
+  relevance: compareMatches,
+  match: compareMatches,
   newest: (a, b) => Date.parse(b.job ? jobDate(b.job) : b.created_at) - Date.parse(a.job ? jobDate(a.job) : a.created_at),
   salary: (a, b) => (monthlyUsd(b.job?.extracted?.salary) ?? -1) - (monthlyUsd(a.job?.extracted?.salary) ?? -1),
 }
@@ -167,10 +170,12 @@ export default function OverviewPage() {
                 <EmptyState
                   className="rounded-[14px] border border-line bg-surface"
                   icon={<SearchX />}
-                  title={withJob.length === 0 ? 'No matches yet' : 'No matches for these filters'}
+                  title={withJob.length === 0 ? (isPreparing(profile) ? 'Preparing your matches' : 'No matches yet') : 'No matches for these filters'}
                   description={
                     withJob.length === 0
-                      ? profile.embedding_status === 'ready'
+                      ? isPreparing(profile)
+                        ? PREPARING_NOTE
+                        : profile.embedding_status === 'ready'
                         ? 'Matches appear as new jobs are indexed and fit your profile. Meanwhile, search all jobs.'
                         : 'Your profile is being prepared for matching. Matches appear once it is ready.'
                       : 'Loosen the filters to see more of your matches.'
@@ -207,7 +212,7 @@ export default function OverviewPage() {
           <GuestPrompt className="md:col-span-2 xl:col-span-1" />
         ) : (
           <>
-            <LiveFeedCard matches={matchesQuery.matches} isLoading={loading} />
+            <LiveFeedCard matches={matchesQuery.matches} isLoading={loading} preparing={isPreparing(profile)} />
             <ProfileMatchCard profile={profile} best={best} />
           </>
         )}

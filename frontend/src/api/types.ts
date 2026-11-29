@@ -165,6 +165,8 @@ export interface ProfileCriteria {
   locations: string[]
   summary: string
   min_score_override: number | null
+  /** false: jobs with at least one required skill are listed, the ones with the most first. true: only jobs with every required skill. */
+  strict_required_skills: boolean
 }
 
 export interface ProfileWrite extends ProfileCriteria {
@@ -172,10 +174,18 @@ export interface ProfileWrite extends ProfileCriteria {
   active: boolean
 }
 
+/**
+ * Where scoring the jobs we already have stands for the profile's current criteria.
+ * "preparing": not scored yet (a background task is running). "limited": scored on skills and
+ * keywords only because the embedding service is unavailable; it refines on its own. "ready": scored with the embedding too.
+ */
+export type MatchingStatus = 'preparing' | 'limited' | 'ready'
+
 export interface Profile extends ProfileWrite {
   id: number
   embedding_status: EmbeddingStatus
   embedding_note?: EmbeddingNote | null
+  matching_status: MatchingStatus
   created_at: string
   updated_at: string
 }
@@ -184,15 +194,16 @@ export type FilterState = 'na' | 'pass' | 'unknown' | 'fail'
 
 /** `components` of a match, as written by backend/src/sanket/matching/score.py. */
 export interface MatchComponents {
-  cosine?: { value: number; part: number; weight: number; min: number; ok: boolean }
+  /** value and part are null when the profile or the job has no embedding. */
+  cosine?: { value: number | null; part: number | null; weight: number; min: number; ok: boolean }
   skills?: {
     part: number | null
     weight: number
     required_hits: string[]
     required_missing: string[]
     preferred_hits: string[]
-    job_skills_known: boolean
   }
+  coverage?: { required_matched: number; required_total: number; strict: boolean }
   title?: { part: number | null; weight: number; best: string | null }
   filters?: Partial<Record<string, FilterState>>
   unknown_fields?: string[]
@@ -206,6 +217,11 @@ export interface Match {
   /** 0 to 1. */
   score: number
   status: 'active' | 'withdrawn'
+  /** How many of the profile's required skills the job has; both 0 for old matches or profiles without required skills. */
+  required_matched: number
+  required_total: number
+  /** The required skills the job lacks. */
+  required_missing: string[]
   components: MatchComponents
   created_at: string
   updated_at: string

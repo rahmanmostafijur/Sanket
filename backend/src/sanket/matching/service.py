@@ -6,10 +6,16 @@ died (no postings) or has no embedding withdraws all its matches. Active matches
 is no longer among the candidates are withdrawn when the profile is switched off or was
 examined and outranked; those of a profile that is waiting for its embedding are left alone.
 
-Profile side (`match_profile`): the profile's embedding finds the nearest jobs seen within
-`MATCH_RECENT_JOB_DAYS` (`MATCH_MAX_JOBS_PER_PROFILE`), and the profile's active matches are
-scored again as well, so a changed profile also withdraws what it no longer wants. A profile
-that is switched off withdraws everything; one that is not embedded yet is skipped.
+Profile side (`match_profile`): the candidates are the jobs seen within `MATCH_RECENT_JOB_DAYS`
+that mention one of the profile's required skills (its preferred skills when it has no required
+ones), and for a profile without required skills the jobs nearest to its embedding as well;
+`MATCH_MAX_SKILL_CANDIDATES` bound the first kind and `MATCH_MAX_JOBS_PER_PROFILE` the second.
+The profile's active matches are scored again too, so a changed profile also withdraws what it
+no longer wants. All are scored exactly and only the best `MATCH_MAX_JOBS_PER_PROFILE` (by
+required-skill coverage, then score) stay matched. Without a usable profile embedding (not
+ready, for example while the provider's quota is used up) a profile that has skills is still
+matched, on skills and keywords alone, and is matched again once its embedding is ready; one
+with no skills is skipped until then. A profile that is switched off withdraws everything.
 
 Both are safe to repeat (see `sanket.matching.persist`). New matches are announced to the
 notifier after the transaction has committed; a notifier failure is logged and changes nothing.
@@ -17,7 +23,7 @@ notifier after the transaction has committed; a notifier failure is logged and c
 
 import logging
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Engine, select
@@ -28,12 +34,15 @@ from sanket.indexing.filters import SearchFilters
 from sanket.indexing.queries import vector_candidates
 from sanket.matching.config import MatchConfig
 from sanket.matching.loaders import (
+    StoredVector,
+    alive_job_ids,
     job_cosines,
     load_job_vector,
     load_job_views,
     load_profile_vector,
     load_profile_views,
     nearest_profiles,
+    skill_candidates,
 )
 from sanket.matching.notify import MatchNotifier, MatchRecord, NoopNotifier
 from sanket.matching.persist import (
@@ -53,7 +62,8 @@ from sanket.matching.persist import (
 from sanket.matching.score import score_job_for_profile
 from sanket.matching.types import JobView, ProfileView
 from sanket.models import EmbeddingStatus, JobMatch, MatchStatus
-from sanket.profiles.store import ProfileRow, load_profile
+from sanket.profiles.store import ProfileRow, load_profile, mark_matched
+from sanket.queue.tasks import NO_EMBEDDING
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +141,9 @@ def _announce(
         logger.exception("Recording %d notifications failed", len(delivered))
 
 
-def _evaluate(job: JobView, view: ProfileView, cosine: float, cfg: MatchConfig) -> Evaluation:
+def _evaluate(
+    job: JobView, view: ProfileView, cosine: float | None, cfg: MatchConfig
+) -> Evaluation:
     return Evaluation(
         profile_id=view.profile_id,
         job_id=job.job_id,
@@ -145,8 +157,11 @@ def _evaluate(job: JobView, view: ProfileView, cosine: float, cfg: MatchConfig) 
 
 
 def withdraw_job(job_id: int, db_engine: Engine = engine) -> MatchSummary:
-    """Withdraw every active match of a job that has died or lost its embedding."""
+    """Withdraw every active match of a job that has died. A live job that has no embedding
+    (yet) keeps its matches: they were made from its skills and text, which still hold."""
     with db_engine.begin() as conn:
+        if alive_job_ids(conn, [job_id]):
+            return MatchSummary(skipped=SKIP_NO_EMBEDDING)
         count = withdraw_job_matches(conn, [job_id])
     return MatchSummary(withdrawn=count, skipped=SKIP_NO_EMBEDDING)
 
@@ -208,6 +223,55 @@ def _active_match_job_ids(db_engine: Engine, profile_id: int) -> list[int]:
         return list(conn.execute(stmt).scalars())
 
 
+def _keep_best(evaluations: Sequence[Evaluation], limit: int) -> list[Evaluation]:
+    """The evaluations with only the `limit` best matches left as matches: most required
+    skills first, then the score, then the job id (so the choice is stable)."""
+    ranked = sorted(
+        (ev for ev in evaluations if ev.score.is_match),
+        key=lambda ev: (-ev.score.required_matched, -ev.score.score, ev.job_id),
+    )
+    kept = {ev.job_id for ev in ranked[:limit]}
+    return [
+        ev
+        if not ev.score.is_match or ev.job_id in kept
+        else replace(ev, score=replace(ev.score, is_match=False))
+        for ev in evaluations
+    ]
+
+
+def _candidate_job_ids(
+    view: ProfileView,
+    vector: StoredVector | None,
+    cfg: MatchConfig,
+    cutoff: datetime,
+    db_engine: Engine,
+) -> set[int]:
+    """Jobs worth scoring for the profile (see the module docstring)."""
+    ids: set[int] = set()
+    terms = view.required_skills or view.preferred_skills
+    if terms:
+        ids |= set(skill_candidates(terms, cutoff, cfg.max_skill_candidates, db_engine))
+    if vector is not None and not view.required_skills:
+        found = vector_candidates(
+            vector.embedding,
+            cfg.spec,
+            cfg.max_jobs_per_profile,
+            cfg.ef_search,
+            db_engine,
+            filters=SearchFilters(posted_after=cutoff),
+        )
+        ids |= {c.job_id for c in found}
+    return ids
+
+
+def _usable_vector(row: ProfileRow, cfg: MatchConfig, db_engine: Engine) -> StoredVector | None:
+    """The profile's embedding, only while it is for its current content."""
+    if row.embedding_status != EmbeddingStatus.READY:
+        return None
+    with db_engine.connect() as conn:
+        return load_profile_vector(conn, row.id, cfg.spec)
+
+
 def match_profile(
     profile_id: int,
     cfg: MatchConfig,
@@ -219,36 +283,39 @@ def match_profile(
     notifier = notifier or NoopNotifier()
     with db_engine.connect() as conn:
         row = load_profile(conn, profile_id)
-        vector = load_profile_vector(conn, profile_id, cfg.spec) if row else None
     if row is None:
         return MatchSummary(skipped=SKIP_MISSING)
     if not row.active:
         with db_engine.begin() as conn:
-            return MatchSummary(withdrawn=withdraw_profile_matches(conn, profile_id))
-    if row.embedding_status != EmbeddingStatus.READY or vector is None:
+            withdrawn = withdraw_profile_matches(conn, profile_id)
+            mark_matched(conn, profile_id, row.content_hash, with_embeddings=False)
+        return MatchSummary(withdrawn=withdrawn)
+    view = ProfileView.from_row(row)
+    vector = _usable_vector(row, cfg, db_engine)
+    if vector is None and not (view.required_skills or view.preferred_skills):
         return MatchSummary(skipped=SKIP_NOT_READY)
     cutoff = (now or datetime.now(UTC)) - timedelta(days=cfg.recent_job_days)
-    found = vector_candidates(
-        vector.embedding,
-        cfg.spec,
-        cfg.max_jobs_per_profile,
-        cfg.ef_search,
-        db_engine,
-        filters=SearchFilters(posted_after=cutoff),
-    )
     held = _active_match_job_ids(db_engine, profile_id)
-    job_ids = sorted({c.job_id for c in found} | set(held))
+    job_ids = sorted(_candidate_job_ids(view, vector, cfg, cutoff, db_engine) | set(held))
+    cosines: dict[int, tuple[str, float]] = {}
     with db_engine.connect() as conn:
-        scored = job_cosines(conn, job_ids, vector.embedding, cfg.spec)
-    views = load_job_views(job_ids, {j: h for j, (h, _) in scored.items()}, db_engine)
-    view = ProfileView.from_row(row)
+        if vector is not None:
+            cosines = job_cosines(conn, job_ids, vector.embedding, cfg.spec)
+        alive = alive_job_ids(conn, job_ids)
+    hashes = {jid: cosines[jid][0] if jid in cosines else NO_EMBEDDING for jid in alive}
+    views = load_job_views(job_ids, hashes, db_engine)
     with db_engine.begin() as conn:
         stored = load_stored_for_profile(conn, profile_id, job_ids)
-        evaluations = [_evaluate(job, view, scored[jid][1], cfg) for jid, job in views.items()]
+        evaluations = [
+            _evaluate(job, view, cosines[jid][1] if jid in cosines else None, cfg)
+            for jid, job in views.items()
+        ]
+        evaluations = _keep_best(evaluations, cfg.max_jobs_per_profile)
         plans = _plans(evaluations, stored)
         ids = apply_plans(conn, plans)
         plans = _written(plans, ids)
         gone = [m.id for (_, jid), m in stored.items() if jid not in views]
         withdrawn = withdraw_matches(conn, gone)
+        mark_matched(conn, profile_id, row.content_hash, with_embeddings=vector is not None)
     _announce(plans, ids, {profile_id: view.owner_id}, notifier, db_engine)
     return _summary(len(evaluations), plans, withdrawn)

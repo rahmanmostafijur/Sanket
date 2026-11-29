@@ -32,6 +32,8 @@ const SAVED: Profile = {
   locations: [],
   summary: '',
   min_score_override: null,
+  strict_required_skills: false,
+  matching_status: 'ready',
   embedding_status: 'ready',
   embedding_note: null,
   created_at: '2026-11-20T10:00:00Z',

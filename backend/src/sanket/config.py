@@ -182,14 +182,14 @@ class Settings(BaseSettings):
     match_weight_cosine: float = Field(default=0.6, ge=0)
     match_weight_skills: float = Field(default=0.25, ge=0)
     match_weight_title: float = Field(default=0.15, ge=0)
-    # Share of a profile's required skills a job must list (1.0 means all of them).
-    match_required_skills_min_fraction: float = Field(default=1.0, gt=0, le=1)
     # Nearest stored profiles examined for a changed job, then scored exactly.
     match_max_profiles_per_job: int = Field(default=200, ge=1, le=5000)
     # Jobs examined for a changed profile: seen within this many days, nearest first, at most
     # this many.
     match_recent_job_days: int = Field(default=30, ge=1, le=365)
     match_max_jobs_per_profile: int = Field(default=200, ge=1, le=5000)
+    # Jobs read for skills when a profile is matched (the best MATCH_MAX_JOBS_PER_PROFILE stay).
+    match_max_skill_candidates: int = Field(default=3000, ge=1, le=20000)
 
     # The live match feed (see docs/adr/0007-live-match-feed.md). The worker publishes each new
     # match to a Redis channel per profile (`<prefix>:<profile id>`); the API streams them as

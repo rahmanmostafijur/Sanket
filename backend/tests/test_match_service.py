@@ -198,7 +198,7 @@ def test_a_dead_job_withdraws_all_its_matches(clean_db: Engine) -> None:
     assert set(statuses(clean_db).values()) == {"withdrawn"}
 
 
-def test_a_job_with_no_embedding_withdraws_all_its_matches(clean_db: Engine) -> None:
+def test_a_live_job_with_no_embedding_keeps_its_matches(clean_db: Engine) -> None:
     job_id, _ = job_with_profile(clean_db)
     match_job(job_id, LENIENT, db_engine=clean_db)
 
@@ -206,13 +206,17 @@ def test_a_job_with_no_embedding_withdraws_all_its_matches(clean_db: Engine) -> 
         conn.execute(delete(JobEmbedding).where(JobEmbedding.job_id == job_id))
     summary = match_job(job_id, LENIENT, db_engine=clean_db)
 
-    assert summary.withdrawn == 1 and summary.skipped == SKIP_NO_EMBEDDING
-    assert set(statuses(clean_db).values()) == {"withdrawn"}
+    # its matches were made from its skills and text, which still hold
+    assert summary.withdrawn == 0 and summary.skipped == SKIP_NO_EMBEDDING
+    assert set(statuses(clean_db).values()) == {"active"}
 
 
-def test_withdraw_job_withdraws_without_looking_at_embeddings(clean_db: Engine) -> None:
+def test_withdraw_job_withdraws_a_dead_job_without_looking_at_embeddings(
+    clean_db: Engine,
+) -> None:
     job_id, _ = job_with_profile(clean_db)
     match_job(job_id, LENIENT, db_engine=clean_db)
+    set_posting_count(clean_db, job_id, 0)
 
     summary = withdraw_job(job_id, clean_db)
     again = withdraw_job(job_id, clean_db)

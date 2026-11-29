@@ -8,24 +8,32 @@ same session settings as search (`hnsw.ef_search`, iterative scan), and cosine s
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import Connection, Engine, func, select
+from sqlalchemy import Connection, Engine, case, exists, func, or_, select, true
+from sqlalchemy.orm import aliased
 
 from sanket.config import settings
 from sanket.db import engine
 from sanket.embeddings.client import EmbeddingSpec
+from sanket.extraction.prompt import html_to_text
+from sanket.indexing.filters import latest_extraction_lateral, posted_at
 from sanket.indexing.queries import ITERATIVE_SCAN_MODE, MAX_EF_SEARCH
 from sanket.indexing.service import parse_extraction
 from sanket.matching.config import MatchConfig
 from sanket.matching.types import JobView, ProfileView
-from sanket.models import EmbeddingStatus, Job, JobEmbedding, Profile, ProfileEmbedding
+from sanket.models import EmbeddingStatus, Job, JobEmbedding, Posting, Profile, ProfileEmbedding
 from sanket.profiles.store import ProfileRow
 from sanket.search.details import load_details
+from sanket.skills import listed_spellings, sql_patterns
 
 logger = logging.getLogger(__name__)
 
 UNKNOWN = "unknown"
+# How much of a posting is read for skills it mentions (the extraction may have missed some).
+MAX_TEXT_CHARS = 20_000
 
 
 @dataclass(frozen=True)
@@ -140,7 +148,9 @@ def load_job_views(
     job_ids: Sequence[int], hashes: Mapping[int, str], db_engine: Engine = engine
 ) -> dict[int, JobView]:
     """Views of these jobs (those in `hashes`, which carries each one's embedding hash)."""
-    details = load_details([job_id for job_id in job_ids if job_id in hashes], db_engine)
+    wanted = [job_id for job_id in job_ids if job_id in hashes]
+    details = load_details(wanted, db_engine)
+    texts = load_job_texts(wanted, db_engine)
     views: dict[int, JobView] = {}
     for job_id, detail in details.items():
         extraction = parse_extraction(detail.extraction, job_id)
@@ -154,8 +164,78 @@ def load_job_views(
             country=str(extraction.country) if extraction and extraction.country else None,
             skills=tuple(extraction.skills) if extraction else (),
             embedding_hash=hashes[job_id],
+            text=texts.get(job_id, detail.title),
         )
     return views
+
+
+def load_job_texts(job_ids: Sequence[int], db_engine: Engine = engine) -> dict[int, str]:
+    """Title and description of each job's representative posting as plain text, bounded."""
+    if not job_ids:
+        return {}
+    stmt = (
+        select(Job.id, Job.title, Posting.description)
+        .select_from(Job)
+        .outerjoin(Posting, Posting.id == Job.representative_posting_id)
+        .where(Job.id.in_(list(job_ids)))
+    )
+    with db_engine.connect() as conn:
+        rows = conn.execute(stmt).all()
+    return {row[0]: _job_text(row[1], row[2]) for row in rows}
+
+
+def _job_text(title: str, description: str | None) -> str:
+    return f"{title} {html_to_text(description or '')}"[:MAX_TEXT_CHARS]
+
+
+def alive_job_ids(conn: Connection, job_ids: Sequence[int]) -> set[int]:
+    """Those of `job_ids` that exist and still have postings."""
+    if not job_ids:
+        return set()
+    stmt = select(Job.id).where(Job.id.in_(list(job_ids)), Job.posting_count > 0)
+    return set(conn.execute(stmt).scalars())
+
+
+def _mentions(skill: str, text: Any, extraction: Any) -> Any:
+    """The job's text mentions the skill, or the extraction lists it (under any spelling)."""
+    in_text = [text.op("~")(pattern) for pattern in sql_patterns(skill)]
+    element = func.jsonb_array_elements_text(extraction.c.data["skills"]).table_valued("value")
+    listed = exists(
+        select(1)
+        .select_from(element)
+        .where(func.lower(element.c.value).in_(listed_spellings(skill)))
+    )
+    return or_(*in_text, listed)
+
+
+def skill_candidates(
+    skills: Sequence[str], since: datetime, limit: int, db_engine: Engine = engine
+) -> list[int]:
+    """Live jobs posted since `since` whose title or description mentions one of `skills`,
+    those mentioning the most of them first and then the newest, at most `limit`.
+
+    A pre-selection only: the scorer decides with the same aliases (`sanket.skills`) but a
+    different regular-expression engine, so a job may be returned that does not match.
+    """
+    posting = aliased(Posting)
+    extraction = latest_extraction_lateral()
+    text = func.lower(func.coalesce(Job.title, "") + " " + func.coalesce(posting.description, ""))
+    found = [_mentions(skill, text, extraction) for skill in skills if listed_spellings(skill)]
+    if not found:
+        return []
+    hits = sum((case((cond, 1), else_=0) for cond in found[1:]), case((found[0], 1), else_=0))
+    stmt = (
+        select(Job.id)
+        .select_from(Job)
+        .outerjoin(posting, posting.id == Job.representative_posting_id)
+        .join(extraction, true(), isouter=True)
+        .where(Job.posting_count > 0, posted_at() >= since, or_(*found))
+        .order_by(hits.desc(), posted_at().desc(), Job.id)
+        .limit(limit)
+    )
+    with db_engine.connect() as conn:
+        rows = conn.execute(stmt).all()
+    return [row[0] for row in rows]
 
 
 def _known(value: str) -> str | None:

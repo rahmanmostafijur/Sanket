@@ -5,12 +5,14 @@ import { Link, useNavigate } from 'react-router'
 import type { Match } from '@/api/types'
 import { CompanyAvatar } from '@/components/jobs/CompanyAvatar'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { CoverageLabel } from '@/components/match/CoverageLabel'
 import { MatchRing } from '@/components/match/MatchVisuals'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/badge'
 import { Card, Skeleton, StatusDot } from '@/components/ui/primitives'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { isPreparing, PREPARING_NOTE } from '@/features/match/status'
 import { useActiveProfile, useMatches } from '@/hooks/data'
 import { useFeedEntries } from '@/hooks/useFeedEntries'
 import { useLiveStatus } from '@/hooks/useLiveStatus'
@@ -92,6 +94,7 @@ function MatchRow({ match, isNew }: { match: Match; isNew: boolean }) {
         <p className="mt-0.5 truncate text-[13px] text-muted">
           {match.job?.company ?? 'Unknown company'} · <span className="text-info">{match.job?.source_name ?? 'Unknown source'}</span> · <span className="text-accent">{percent(match.score)}% match</span>
         </p>
+        <CoverageLabel match={match} className="mt-1.5" />
       </div>
       <span className="hidden shrink-0 text-[12.5px] text-subtle sm:block">{relativeTime(match.created_at)}</span>
       <Link to={`/jobs/${match.job_id}`} className="inline-flex h-9 shrink-0 items-center rounded-[10px] border border-line-strong bg-elevated px-4 text-[13.5px] font-medium text-fg hover:bg-hover">
@@ -220,6 +223,13 @@ export default function LiveMatchesPage() {
               title="No profile to match against"
               description="Live matches are found for a profile. Create one and new matches will stream in here."
               action={<Button variant="primary" onClick={() => navigate('/profile/matching')}>Create profile</Button>}
+            />
+          ) : entries.length === 0 && isPreparing(profile) ? (
+            <EmptyState
+              className="rounded-[14px] border border-line bg-surface"
+              icon={<MatchRing score={0} size={44} />}
+              title="Preparing your matches"
+              description={PREPARING_NOTE}
             />
           ) : entries.length === 0 ? (
             <EmptyState
