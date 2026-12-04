@@ -99,6 +99,11 @@ class ApiMetrics:
             buckets=LATENCY_BUCKETS,
             registry=self.registry,
         )
+        self.forgot_password_errors = Counter(
+            "sanket_forgot_password_errors_total",
+            "Forgot-password requests that hit a server error and got the neutral answer.",
+            registry=self.registry,
+        )
         self.registry.register(QueueCollector(queue, clock))
         if worker_collector is not None:
             self.registry.register(worker_collector)
@@ -106,6 +111,9 @@ class ApiMetrics:
     def observe(self, method: str, route: str, status: int, seconds: float) -> None:
         self.requests.labels(method, route, str(status)).inc()
         self.duration.labels(method, route).observe(seconds)
+
+    def forgot_password_failed(self) -> None:
+        self.forgot_password_errors.inc()
 
     def observe_request(self, record: "RequestRecord") -> None:
         self.observe(record.method, record.route, record.status, record.duration_seconds)

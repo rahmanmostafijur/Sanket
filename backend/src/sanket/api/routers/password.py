@@ -132,6 +132,15 @@ def _send_changed(mailer: Mailer, to: str) -> None:
     mailer.send(password_changed_message(to))
 
 
+def _record_failure(context: ApiContext, error: Exception) -> None:
+    """A server error while handling a forgot-password request: the caller still gets the
+    neutral answer, so the error is logged and counted instead. Only the error's class is
+    logged: a database error's text can hold the email address, and none may hold a token."""
+    logger.error("A forgot-password request failed: %s", type(error).__name__)
+    if context.metrics is not None:
+        context.metrics.forgot_password_failed()
+
+
 def _pad(started: float) -> None:
     remaining = MIN_FORGOT_SECONDS - (time.monotonic() - started)
     if remaining > 0:
@@ -165,7 +174,13 @@ def forgot_password(
         limits.forgot_email_per_hour,
         HOUR_SECONDS,
     )
-    issued = reset.issue_reset(body.email, context.password_reset_ttl_minutes, context.db_engine)
+    try:
+        issued = reset.issue_reset(
+            body.email, context.password_reset_ttl_minutes, context.db_engine
+        )
+    except Exception as error:  # noqa: BLE001 - the answer must not depend on any failure
+        _record_failure(context, error)
+        issued = None
     link = reset_link(context.public_base_url, issued.token) if issued else None
     if issued and link and context.mailer is not None:
         background.add_task(
