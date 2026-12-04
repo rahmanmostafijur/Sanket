@@ -1,4 +1,5 @@
-"""The SMTP mailer sends to exactly the address it was given."""
+"""The SMTP mailer sends to exactly one validated address, and builds the message through the
+EmailMessage API."""
 
 from typing import Any, ClassVar, Self
 
@@ -6,6 +7,17 @@ import pytest
 
 from sanket.mail import sender
 from sanket.mail.sender import MailMessage, SmtpMailer, SmtpServer
+
+BAD_RECIPIENTS = [
+    "x,victim@gmail.com",
+    "a;b@example.com",
+    '"a b"@example.com',
+    "victim@example.com\nBcc: other@example.com",
+    "a\r\nb@example.com",
+    "a@example.com,victim@gmail.com",
+    "Ada <ada@example.com>",
+    "",
+]
 
 
 class _FakeSmtp:
@@ -36,16 +48,7 @@ def _mailer() -> SmtpMailer:
     return SmtpMailer(SmtpServer(host="mail.test", port=25, sender="no-reply@sanket.test"))
 
 
-def test_the_envelope_holds_the_one_address_it_was_given(fake_smtp: type[_FakeSmtp]) -> None:
-    # Such an address is refused at sign-up; this is the second line of defence, so a stored
-    # address that slipped through still cannot send a copy to anyone else.
-    _mailer().send(MailMessage(to="x,victim@gmail.com", subject="Hi", body="Body"))
-
-    [(_, kwargs)] = fake_smtp.instances[0].sent
-    assert kwargs["to_addrs"] == ["x,victim@gmail.com"]
-
-
-def test_an_ordinary_message_is_sent_to_its_recipient(fake_smtp: type[_FakeSmtp]) -> None:
+def test_an_ordinary_message_is_sent_to_exactly_one_recipient(fake_smtp: type[_FakeSmtp]) -> None:
     _mailer().send(
         MailMessage(to="ada@example.com", subject="Hi", body="Body", reply_to="b@example.com")
     )
@@ -54,3 +57,36 @@ def test_an_ordinary_message_is_sent_to_its_recipient(fake_smtp: type[_FakeSmtp]
     assert kwargs["to_addrs"] == ["ada@example.com"]
     assert message["To"] == "ada@example.com"
     assert message["Reply-To"] == "b@example.com"
+    assert message.get_all("To") == ["ada@example.com"]
+
+
+@pytest.mark.parametrize("recipient", BAD_RECIPIENTS)
+def test_a_stored_address_that_is_not_valid_receives_nothing(
+    fake_smtp: type[_FakeSmtp], recipient: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Such an address is refused at sign-up; an account stored before that must not send its
+    # mail to anyone else, and must not make the caller fail either.
+    _mailer().send(MailMessage(to=recipient, subject="Hi", body="Body"))
+
+    assert fake_smtp.instances == []
+    assert "not valid" in caplog.text
+    assert "victim" not in caplog.text
+
+
+@pytest.mark.parametrize("reply_to", ["x,victim@gmail.com", "a;b@example.com", "a\nBcc: x@y.com"])
+def test_an_invalid_reply_to_is_left_out_and_the_message_still_goes(
+    fake_smtp: type[_FakeSmtp], reply_to: str
+) -> None:
+    _mailer().send(MailMessage(to="owner@example.com", subject="Hi", body="B", reply_to=reply_to))
+
+    [(message, kwargs)] = fake_smtp.instances[0].sent
+    assert kwargs["to_addrs"] == ["owner@example.com"]
+    assert message["Reply-To"] is None
+    assert message.get_all("Bcc") is None
+
+
+def test_a_line_break_in_the_subject_cannot_add_a_header(fake_smtp: type[_FakeSmtp]) -> None:
+    # The EmailMessage API refuses it; the failure is logged and nothing is sent.
+    _mailer().send(MailMessage(to="ada@example.com", subject="Hi\nBcc: x@y.com", body="Body"))
+
+    assert all(not instance.sent for instance in fake_smtp.instances)

@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 from typing import Protocol
 
+from sanket.accounts.rules import is_valid_email
 from sanket.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -49,12 +50,16 @@ class SmtpServer:
 
 
 def _mime(message: MailMessage, sender: str) -> EmailMessage:
+    """The message, built only through the EmailMessage API: it refuses a header value that
+    holds a line break, so nothing in a subject or an address can add a header."""
     mime = EmailMessage()
     mime["From"] = sender
     mime["To"] = message.to
     mime["Subject"] = message.subject
-    if message.reply_to:
+    if message.reply_to and is_valid_email(message.reply_to):
         mime["Reply-To"] = message.reply_to
+    elif message.reply_to:
+        logger.warning("An email was sent without Reply-To: the address is not valid")
     mime.set_content(message.body)
     return mime
 
@@ -64,15 +69,23 @@ class SmtpMailer:
         self._server = server
 
     def send(self, message: MailMessage) -> None:
-        """Send the message; any failure is logged (never with the message) and swallowed."""
+        """Send the message; any failure is logged (never with the message) and swallowed.
+
+        The one recipient must be a valid address, checked here again whatever the caller did:
+        an account stored before the address rules were strict must not send its mail to
+        anyone else. Such a message is dropped and logged (never with the address)."""
         server = self._server
+        if not is_valid_email(message.to):
+            logger.warning("An email was not sent: the recipient address is not valid")
+            return
         try:
+            mime = _mime(message, server.sender)
             with self._connect() as connection:
                 if server.user is not None:
                     connection.login(server.user, server.password or "")
                 # The envelope names exactly the one address, whatever the To header parses to.
-                connection.send_message(_mime(message, server.sender), to_addrs=[message.to])
-        except (OSError, smtplib.SMTPException):
+                connection.send_message(mime, to_addrs=[message.to])
+        except (OSError, smtplib.SMTPException, ValueError):
             logger.exception("Sending an email through %s:%d failed", server.host, server.port)
 
     def _connect(self) -> smtplib.SMTP:

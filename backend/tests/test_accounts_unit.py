@@ -10,6 +10,7 @@ from sanket.accounts.identity import USER_OWNER_PREFIX, owner_id_for, user_id_of
 from sanket.accounts.passwords import hash_password, verify_password
 from sanket.accounts.rules import (
     MAX_EMAIL_LENGTH,
+    MAX_LOCAL_LENGTH,
     is_valid_email,
     normalize_email,
 )
@@ -54,9 +55,11 @@ def test_an_email_is_trimmed_and_lower_cased() -> None:
     [
         "ada@example.com",
         "a.b+tag@mail.example.co.uk",
-        "x@y.z",
+        "x@yz.io",
         "o'brien@example.com",
         "a+b=c_d@ex-ample.com",
+        "a" * MAX_LOCAL_LENGTH + "@example.com",
+        "a" * 64 + "@" + ".".join(["b" * 60, "c" * 60, "d" * 60, "e" * 6]),  # 254 characters
     ],
 )
 def test_ordinary_addresses_are_valid(email: str) -> None:
@@ -92,6 +95,29 @@ def test_ordinary_addresses_are_valid(email: str) -> None:
         "ada@exa;mple.com",
         "ada@exa>mple.com",
         "a@" + "b" * MAX_EMAIL_LENGTH + ".com",
+        '"a b"@example.com',
+        "a b@example.com",
+        "a\tb@example.com",
+        "a\rb@example.com",
+        "a\nb@example.com",
+        "ada@example.com\n",
+        "ada@example.com\r\nBcc: victim@example.com",
+        "ada@example.com ",
+        "a\x00b@example.com",
+        "a\x85b@example.com",
+        "a" + chr(0x2028) + "b@example.com",
+        "a" + chr(0x200B) + "b@example.com",
+        "ada@exa\nmple.com",
+        "a;b@example.com",
+        "a@b@example.com",
+        "ada@example.c",
+        "ada@example.123",
+        "ada@-example.com",
+        "ada@example-.com",
+        "ada@exa_mple.com",
+        "ada@example.com.",
+        "ada@" + "b" * 64 + ".com",
+        "a" * 64 + "@" + ".".join(["b" * 60, "c" * 60, "d" * 60, "e" * 7]),  # 255 characters
     ],
 )
 def test_what_cannot_be_an_address_is_invalid(email: str) -> None:
