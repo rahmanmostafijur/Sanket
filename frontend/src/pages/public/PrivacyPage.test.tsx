@@ -49,7 +49,8 @@ describe('PrivacyPage', () => {
   it('gives the retention it knows and the rights with how to use them', () => {
     const text = renderPage(<PrivacyPage />)
 
-    expect(text).toContain('expire after 30 minutes')
+    expect(text).toContain('expire after a short time (30 minutes by default)')
+    expect(text).not.toContain('expire after 30 minutes')
     expect(text).toMatch(/export my data/i)
     expect(text).toMatch(/delete my account/i)
     expect(text).toContain('Erasure')

@@ -77,8 +77,8 @@ function Retention() {
           Account and career profile data: <Todo>retention period for account and profile data</Todo>
         </li>
         <li>
-          Password reset links expire after 30 minutes. A link is deleted as soon as it is used, and expired links
-          are deleted the next time anyone asks for a reset.
+          Password reset links expire after a short time (30 minutes by default). A link is deleted as soon as it
+          is used, and expired links are deleted the next time anyone asks for a reset.
         </li>
         <li>
           Messages sent through the Contact page: <Todo>retention period for contact messages</Todo>
