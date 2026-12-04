@@ -31,6 +31,14 @@ def normalize_email(value: str) -> str:
     return value.strip().lower()
 
 
+def normalize_email_for_lookup(value: str) -> str:
+    """The email as sign-in and forgot-password look it up: normalized, and an address longer than
+    any account's is replaced by the empty text, which is no account's. The result is only ever
+    compared with stored addresses and checked with `is_valid_email`, never stored or sent to."""
+    email = normalize_email(value)
+    return email if len(email) <= MAX_EMAIL_LENGTH else ""
+
+
 def _has_unsafe_character(value: str) -> bool:
     """Whitespace, control (CR, LF, NUL, ...), format and other invisible characters."""
     return any(unicodedata.category(char)[0] in "CZ" for char in value)

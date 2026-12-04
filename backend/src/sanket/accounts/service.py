@@ -1,8 +1,10 @@
-"""Create an account and check a sign-in. Emails arrive normalized and validated."""
+"""Create an account and check a sign-in. A new account's email arrives normalized and validated;
+an email given to sign in is only normalized, and may be anything."""
 
 import logging
 import uuid
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy import Engine, insert, select
 from sqlalchemy.exc import IntegrityError
@@ -46,10 +48,29 @@ def sign_up(email: str, password: str, db_engine: Engine) -> Account:
 def log_in(email: str, password: str, db_engine: Engine) -> Account:
     """The account, or `InvalidCredentialsError` for an unknown email and a wrong password alike;
     both cost one password verification."""
-    with db_engine.connect() as conn:
-        row = conn.execute(
-            select(User.id, User.email, User.password_hash).where(User.email == email)
-        ).one_or_none()
+    row = _find_for_login(email, db_engine)
     if not verify_password(row.password_hash if row else None, password) or row is None:
         raise InvalidCredentialsError
     return Account(row.id, row.email)
+
+
+def _can_be_stored(email: str) -> bool:
+    """Text the database can compare with: no NUL character, no lone surrogate."""
+    if chr(0) in email:
+        return False
+    try:
+        email.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _find_for_login(email: str, db_engine: Engine) -> Any:
+    """The account row with this exact email, or None, which includes an email that no account
+    could have (it is then an unknown email like any other)."""
+    if not _can_be_stored(email):
+        return None
+    with db_engine.connect() as conn:
+        return conn.execute(
+            select(User.id, User.email, User.password_hash).where(User.email == email)
+        ).one_or_none()

@@ -202,11 +202,13 @@ def test_an_account_is_never_locked_by_reset_requests(clean_db: Engine) -> None:
     assert log_in(client, ADA, PASSWORD).status_code == 200
 
 
-def test_a_malformed_email_is_a_validation_error_and_sends_nothing(clean_db: Engine) -> None:
+def test_a_malformed_email_gets_the_neutral_answer_and_sends_nothing(clean_db: Engine) -> None:
     mailer = RecordingMailer()
     client = make_client(clean_db, mailer)
 
-    assert forgot(client, "not-an-email").status_code == 422
+    response = forgot(client, "not-an-email")
+
+    assert (response.status_code, response.json()) == (202, {"message": FORGOT_RESPONSE})
     assert mailer.sent == []
 
 

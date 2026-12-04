@@ -20,6 +20,7 @@ from sanket.accounts.rules import (
     check_new_password,
     is_valid_email,
     normalize_email,
+    normalize_email_for_lookup,
 )
 from sanket.accounts.tokens import AccessTokens
 from sanket.api.deps import ApiContext, get_context
@@ -55,14 +56,17 @@ class SignupIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    """No length rule beyond the maximum: a short password is simply wrong, not invalid."""
+    """No length rule beyond the maximum: a short password is simply wrong, not invalid. The
+    email is not checked for shape either: an address that is odd, or was stored before the
+    rules were strict, is an email with no matching account or a wrong password, and answers like
+    one (401), never with a validation error that tells it apart."""
 
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(max_length=_RAW_EMAIL_LENGTH)
+    email: str
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
 
-    _check_email = field_validator("email")(_email)
+    _normalize_email = field_validator("email")(normalize_email_for_lookup)
 
 
 class TokenOut(BaseModel):
@@ -92,7 +96,7 @@ def limit_by_address(request: Request, context: Context) -> None:
 
 def _limit_by_email(context: ApiContext, email: str) -> None:
     # Keyed by a digest so limiter keys (Redis included) never hold an address.
-    digest = hashlib.sha256(email.encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(email.encode("utf-8", "surrogatepass")).hexdigest()
     _hit(context, f"auth:email:{digest}", context.rate_limits.auth_email_requests)
 
 

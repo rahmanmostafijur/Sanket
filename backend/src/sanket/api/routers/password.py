@@ -25,12 +25,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from sanket.accounts import reset
 from sanket.accounts.rules import (
-    MAX_EMAIL_LENGTH,
     MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
     check_new_password,
     is_valid_email,
-    normalize_email,
+    normalize_email_for_lookup,
 )
 from sanket.accounts.service import InvalidCredentialsError
 from sanket.api.deps import ApiContext, get_account_id, get_context
@@ -53,7 +52,6 @@ WRONG_CURRENT = "the current password is incorrect"
 # one answer in the same time.
 MIN_FORGOT_SECONDS = 0.35
 HOUR_SECONDS = 3600
-_RAW_EMAIL_LENGTH = MAX_EMAIL_LENGTH + 16
 # 32 bytes of token are 43 characters of URL-safe text; allow room, refuse the absurd.
 _MIN_TOKEN = 20
 _MAX_TOKEN = 200
@@ -62,19 +60,13 @@ _MAX_TOKEN = 200
 NO_REFERRER = {"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"}
 
 
-def _email(value: str) -> str:
-    email = normalize_email(value)
-    if not is_valid_email(email):
-        raise ValueError("enter a valid email address")
-    return email
-
-
 class ForgotIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(max_length=_RAW_EMAIL_LENGTH)
+    email: str
 
-    _check_email = field_validator("email")(_email)
+    # Not checked for shape: whatever the address, the answer is the same (see `forgot_password`).
+    _normalize_email = field_validator("email")(normalize_email_for_lookup)
 
 
 class ResetIn(BaseModel):
@@ -113,7 +105,7 @@ def _hit(context: ApiContext, key: str, limit: int, window: int) -> None:
 
 
 def _digest(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+    return hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def reset_link(public_base_url: str | None, token: str) -> str | None:
@@ -174,13 +166,16 @@ def forgot_password(
         limits.forgot_email_per_hour,
         HOUR_SECONDS,
     )
-    try:
-        issued = reset.issue_reset(
-            body.email, context.password_reset_ttl_minutes, context.db_engine
-        )
-    except Exception as error:  # noqa: BLE001 - the answer must not depend on any failure
-        _record_failure(context, error)
-        issued = None
+    issued = None
+    # An address that is not a plain valid one (odd, or stored before the rules were strict) gets
+    # the same answer after the same checks and the same wait, and nothing is looked up or sent.
+    if is_valid_email(body.email):
+        try:
+            issued = reset.issue_reset(
+                body.email, context.password_reset_ttl_minutes, context.db_engine
+            )
+        except Exception as error:  # noqa: BLE001 - the answer must not depend on any failure
+            _record_failure(context, error)
     link = reset_link(context.public_base_url, issued.token) if issued else None
     if issued and link and context.mailer is not None:
         background.add_task(
