@@ -75,15 +75,31 @@ def _auth_problems(config: Settings) -> list[str]:
     return problems
 
 
+# The only hosts for which a plain-http PUBLIC_BASE_URL is accepted in production: a stack that runs
+# on this machine and is reached on the loopback address, which no one else can reach.
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+SCHEMES = ("http", "https")
+HTTP_NOT_LOOPBACK = "PUBLIC_BASE_URL must be an https URL (http:// is accepted only for 127.0.0.1, localhost and [::1])"
+
+
 def _base_url_problems(value: str | None) -> list[str]:
+    """Problems with PUBLIC_BASE_URL, which the links in emails are built from. Never the value."""
     if value is None:
         return ["PUBLIC_BASE_URL is required in production (the links in emails are built from it)"]
     if "://" not in value:
         return ["PUBLIC_BASE_URL has no scheme: it must start with https://"]
-    if not value.lower().startswith("https://"):
-        return ["PUBLIC_BASE_URL must be an https URL"]
-    if not urlsplit(value).hostname:
-        return ["PUBLIC_BASE_URL has no host name"]
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname
+        parts.port  # noqa: B018 - reading it checks that the port is a number
+    except ValueError:
+        return ["PUBLIC_BASE_URL is not a valid URL"]
+    if parts.scheme.lower() not in SCHEMES:
+        return ["PUBLIC_BASE_URL must start with https://"]
+    if not host or any(char.isspace() for char in host) or parts.username or parts.password:
+        return ["PUBLIC_BASE_URL has no valid host name (and must not hold a user name)"]
+    if parts.scheme.lower() == "http" and host not in LOOPBACK_HOSTS:
+        return [HTTP_NOT_LOOPBACK]
     return []
 
 

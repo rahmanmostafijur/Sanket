@@ -1,5 +1,8 @@
 """Mail settings are checked at API start in production, and left lenient in development."""
 
+import os
+import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -33,7 +36,7 @@ def test_a_complete_production_mail_setup_starts() -> None:
         ({"public_base_url": "sanket.example.org"}, "PUBLIC_BASE_URL has no scheme"),
         ({"public_base_url": "localhost:8080"}, "PUBLIC_BASE_URL has no scheme"),
         ({"public_base_url": "http://sanket.example.org"}, "PUBLIC_BASE_URL must be an https"),
-        ({"public_base_url": "https://"}, "PUBLIC_BASE_URL has no host"),
+        ({"public_base_url": "https://"}, "PUBLIC_BASE_URL has no valid host"),
         ({"smtp_host": None}, "SMTP_HOST is required"),
         ({"smtp_user": "mailer"}, "SMTP_PASSWORD is required when SMTP_USER is set"),
     ],
@@ -82,3 +85,92 @@ def test_the_api_does_not_start_in_production_without_mail_settings() -> None:
             engine,
             FakeEmbeddingClient(),
         )
+
+
+# --- PUBLIC_BASE_URL: http only for the loopback address ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:8080",
+        "http://localhost",
+        "http://localhost:3000/app",
+        "http://[::1]:8080",
+        "HTTP://LOCALHOST:8080",
+        "https://127.0.0.1:8443",
+        "https://sanket.example.org",
+    ],
+)
+def test_production_accepts_http_only_for_a_loopback_host(url: str) -> None:
+    check_api(production(public_base_url=url))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://sanket.example.org",
+        "http://localhost.evil.example",
+        "http://127.0.0.1.evil.example",
+        "http://127.0.0.2",
+        "http://0.0.0.0:8080",
+        "http://[::2]:8080",
+        "http://user@127.0.0.1",
+        "ftp://localhost",
+    ],
+)
+def test_production_refuses_http_for_every_other_host(url: str) -> None:
+    with pytest.raises(ConfigError) as caught:
+        check_api(production(public_base_url=url))
+
+    assert len(caught.value.problems) == 1
+    assert "PUBLIC_BASE_URL" in caught.value.problems[0]
+    assert url not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://[abc",
+        "https://exa mple.com",
+        "http://localhost:notaport",
+        "https://example.org:99999999",
+        "https://user:secret@example.org",
+    ],
+)
+def test_a_malformed_base_url_is_a_plain_config_error_without_its_value(url: str) -> None:
+    with pytest.raises(ConfigError) as caught:
+        check_api(production(public_base_url=url))
+
+    message = str(caught.value)
+    assert "PUBLIC_BASE_URL" in message
+    assert chr(10) not in message
+    assert "secret" not in message and "notaport" not in message
+
+
+def test_the_api_process_prints_one_line_for_a_malformed_base_url_and_no_traceback() -> None:
+    environment = {
+        **os.environ,
+        "DATABASE_URL": "postgresql+psycopg://u:p@127.0.0.1:1/x_test",
+        "ENVIRONMENT": "production",
+        "AUTH_DEV_BYPASS": "false",
+        "AUTH_JWT_SECRET": "jwt-secret-value-that-is-long-enough-1",
+        "SMTP_HOST": "smtp.example.org",
+        "MAIL_FROM": "no-reply@sanket.example.org",
+        "PUBLIC_BASE_URL": "https://[abc",
+    }
+
+    result = subprocess.run(
+        [sys.executable, "-m", "sanket.api"],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "Traceback" not in result.stderr
+    assert result.stderr.strip().splitlines()[-1] == (
+        "invalid configuration: PUBLIC_BASE_URL is not a valid URL"
+    )

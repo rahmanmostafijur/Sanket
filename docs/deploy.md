@@ -146,6 +146,25 @@ the development bypass:
 | `AUTH_DEV_BYPASS` | `false` | credential-less requests act as `DEFAULT_OWNER_ID`; allowed in `development` and `test`, and with `ENVIRONMENT=production` no process starts (ADR 0008). Leave it unset in production |
 | `AUTH_ACCESS_TOKEN_TTL_SECONDS` | `3600` | lifetime of the token `POST /auth/signup` and `/auth/login` return, signed with `AUTH_JWT_SECRET` (needed for accounts); no refresh token |
 
+**Email and accounts.** Password-reset and contact emails go out over any SMTP server.
+With `ENVIRONMENT=production` the API refuses to start unless `SMTP_HOST`, `MAIL_FROM` and
+`PUBLIC_BASE_URL` are valid and `SMTP_USER` comes with `SMTP_PASSWORD` (see Startup checks);
+outside production they are optional, and without `SMTP_HOST` the message is written to the
+log instead of sent:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SMTP_HOST` | unset | **required in production**; the mail server |
+| `SMTP_PORT` | `587` | 465 connects over TLS from the start, any other port uses STARTTLS when `SMTP_USER` is set |
+| `SMTP_USER` / `SMTP_PASSWORD` **S** | unset | set both or neither: a user without a password stops the API in production. With a user the connection is encrypted; without one it is plain, which only a local mail catcher such as the Mailpit container should use |
+| `MAIL_FROM` | unset | **required in production**; the sender address of every email |
+| `PUBLIC_BASE_URL` | unset | **required in production**; the address people reach the app at, no trailing slash, for example `https://sanket.example.org`. Links in emails are built from it and from nothing in the request. It must start with `https://`; `http://` is accepted only when the host is `127.0.0.1`, `localhost` or `[::1]` (a stack that runs on one machine). A value with no scheme, another scheme, no host or a malformed one stops the API with a one-line message |
+| `CONTACT_EMAIL` | unset | where messages from the contact form are emailed; unset, they are stored and not sent |
+| `PASSWORD_RESET_TTL_MINUTES` | `30` | how long a password-reset link works, 5 to 1440. A link is deleted when it is used, and expired ones are deleted on each reset request |
+| `RATE_LIMIT_FORGOT_IP_PER_HOUR` / `RATE_LIMIT_FORGOT_EMAIL_PER_HOUR` | `10` / `3` | reset requests per client address and per email address |
+| `RATE_LIMIT_CONTACT_PER_HOUR` | `5` | contact messages per client address |
+| `RATE_LIMIT_RETRY_MATCHING_REQUESTS` | `5` | `POST /profiles/{id}/retry-matching` per signed-in owner and `RATE_LIMIT_WINDOW_SECONDS`; applies even with `RATE_LIMIT_ENABLED=false` |
+
 **Limits and probes**
 
 | Variable | Default | Meaning |
@@ -199,7 +218,14 @@ Two layers, both naming the setting and never a value.
 2. **Role checks** (the API and the worker, before they touch anything), which
    list every problem at once: no authentication configured, secrets that are too
    short, malformed `AUTH_API_KEYS`, a non-https JWKS URL, a worker in production
-   without `GEMINI_API_KEY`.
+   without `GEMINI_API_KEY`. In production the API also lists a missing `MAIL_FROM`,
+   `SMTP_HOST` or `PUBLIC_BASE_URL`, a `PUBLIC_BASE_URL` that has no scheme, is
+   malformed, or is `http://` for any host but `127.0.0.1`, `localhost` and `[::1]`, and
+   an `SMTP_USER` without `SMTP_PASSWORD`, for example:
+
+   ```
+   invalid configuration: PUBLIC_BASE_URL must be an https URL (http:// is accepted only for 127.0.0.1, localhost and [::1])
+   ```
 
 Commands such as `ingest` and `alembic` do not need any of the API settings and
 are unaffected by layer 2.
@@ -217,6 +243,9 @@ Before the first start and before every release:
 - [ ] One credential type is configured (`AUTH_JWT_SECRET`, `AUTH_JWKS_URL` or
       `AUTH_API_KEYS`), plus `AUTH_STREAM_TOKEN_SECRET` if browsers open streams.
 - [ ] `METRICS_TOKEN` is set (without it `/metrics` answers 404 in production).
+- [ ] Email works: `SMTP_HOST`, `MAIL_FROM` and an `https://` `PUBLIC_BASE_URL` are set
+      (`SMTP_PASSWORD` with `SMTP_USER`), and `CONTACT_EMAIL` if contact messages should
+      reach someone. The API does not start without the first three.
 - [ ] `GEMINI_API_KEY` and `REDIS_URL` are set on the worker, and `sanket_worker_up` is 1
       after it starts.
 
