@@ -3,6 +3,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError, errorMessage } from '@/api/client'
 import type { EmploymentType, MatchingDraft, Profile, ProfileWrite, Seniority, WorkMode } from '@/api/types'
+import { CheckAgain } from '@/components/match/CheckAgain'
 import { RetryMatching } from '@/components/match/RetryMatching'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -317,6 +318,7 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
           <span className="text-subtle">Updated {relativeTime(editing.updated_at)}</span>
           {status.notes.map((note) => <p key={note} className="basis-full text-[13px] text-muted">{note}</p>)}
           {isDelayed(editing) ? <RetryMatching profileId={editing.id} /> : null}
+          <CheckAgain profile={editing} withNote />
         </div>
       ) : null}
       {topMessage ? <p role="alert" className="mb-5 rounded-xl border border-danger/30 bg-danger/[0.07] px-4 py-3 text-[13.5px] text-danger">{topMessage}</p> : null}

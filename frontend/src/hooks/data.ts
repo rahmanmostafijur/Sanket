@@ -5,13 +5,14 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError } from '@/api/client'
 import type { CvProposal, Job, JobListParams, Match, Profile, ProfileWrite, SavedJobList, SearchParams } from '@/api/types'
 import { apiSource, type DataSource } from '@/data/source'
 import { rankMatches } from '@/features/match/rank'
-import { profilesRefetchInterval, restartProfilePolling } from '@/features/match/status'
+import { hasStoppedPolling, isPreparing, profilesRefetchInterval, restartProfilePolling } from '@/features/match/status'
 import { useIsGuest } from '@/lib/auth'
+import { useNow } from '@/hooks/useNow'
 import { useJobRegistry } from '@/stores/jobRegistry'
 import { useLiveFeed } from '@/stores/liveFeed'
 import { useApiConfig, useSession } from '@/stores/session'
@@ -321,6 +322,31 @@ export function useSaveProfile() {
       void client.invalidateQueries({ queryKey: ['matches', key] })
     },
   })
+}
+
+/** How often to look at whether the automatic reading has stopped. */
+const STOPPED_CHECK_MS = 15_000
+
+/**
+ * `stopped` is true for a profile that is still preparing after the automatic reading of the profiles gave up.
+ * `refresh` looks again at once, for after something started the reading over.
+ */
+export function usePollingStopped(profile: Pick<Profile, 'matching_status'> | null | undefined): { stopped: boolean; refresh: () => void } {
+  const client = useQueryClient()
+  const ticked = useNow(STOPPED_CHECK_MS)
+  const [refreshedAt, setRefreshedAt] = useState(0)
+  const now = Math.max(ticked, refreshedAt)
+  return { stopped: isPreparing(profile) && hasStoppedPolling(client, now), refresh: () => setRefreshedAt(Date.now()) }
+}
+
+/** Starts the automatic reading of the profiles again and reads them right now (the "Check again" action). */
+export function useCheckAgain(): () => void {
+  const { key } = useDataSource()
+  const client = useQueryClient()
+  return () => {
+    restartPolling(client, key)
+    void client.invalidateQueries({ queryKey: ['profiles', key] })
+  }
 }
 
 /** Asks for the matching of a profile to be queued again (the Retry of a delayed profile) and reads the profiles from the start. */

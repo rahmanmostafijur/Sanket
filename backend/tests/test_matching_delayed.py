@@ -196,3 +196,41 @@ def test_retrying_without_a_queue_is_a_503_and_changes_nothing(clean_db: Engine)
 
     assert response.status_code == 503
     assert fetch(client, profile)["matching_status"] == "preparing"
+
+
+class BrokenQueue:
+    """A queue whose backend is down: nothing can be queued."""
+
+    def __init__(self, *, forgetting_fails: bool = False) -> None:
+        self.forgetting_fails = forgetting_fails
+
+    def enqueue(self, *args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("the queue backend is down")
+
+    def health(self) -> Any:
+        raise RuntimeError("the queue backend is down")
+
+    def forget_dead_letter(self, task_name: str, key: str) -> bool:
+        if self.forgetting_fails:
+            raise RuntimeError("the queue backend is down")
+        return False
+
+
+@pytest.mark.parametrize("failure", ["no_queue", "enqueue_fails", "forgetting_fails"])
+def test_a_retry_that_cannot_queue_anything_is_a_503_and_leaves_a_delayed_profile_as_it_was(
+    clean_db: Engine, failure: str
+) -> None:
+    _, profile = delayed_profile(clean_db, InMemoryTaskQueue())
+    queues: dict[str, Any] = {
+        "no_queue": None,
+        "enqueue_fails": BrokenQueue(),
+        "forgetting_fails": BrokenQueue(forgetting_fails=True),
+    }
+    client = profile_client(clean_db, queues[failure])
+
+    response = client.post(f"/profiles/{profile['id']}/retry-matching")
+
+    assert response.status_code == 503
+    after = fetch(client, profile)
+    assert (after["matching_status"], after["embedding_status"]) == ("delayed", "failed")
+    assert after["matching_delay_reason"] == "embedding_quota"

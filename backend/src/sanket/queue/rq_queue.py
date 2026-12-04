@@ -189,6 +189,9 @@ class RqTaskQueue:
         job.delete()
         return self.enqueue(letter.task_name, json.loads(letter.payload), letter.key)
 
+    def forget_dead_letter(self, task_name: str, key: str) -> bool:
+        return self.purge_dead_letters([job_id_for(task_name, key)]) > 0
+
     def purge_dead_letters(self, ids: Sequence[str] | None = None) -> int:
         registry = self._failed()
         targets = list(ids) if ids is not None else registry.get_job_ids(cleanup=False)

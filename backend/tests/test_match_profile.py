@@ -222,20 +222,6 @@ def test_a_missing_profile_is_skipped(clean_db: Engine) -> None:
     assert run(clean_db, 999) == MatchSummary(skipped=SKIP_MISSING)
 
 
-def test_a_profile_waiting_for_its_embedding_is_matched_on_its_titles_and_keeps_its_matches(
-    clean_db: Engine,
-) -> None:
-    indexed_jobs(clean_db, one=RECENT)
-    profile = add_profile(clean_db, summary=SUMMARY)
-    run(clean_db, profile.id)
-    with clean_db.begin() as conn:
-        conn.execute(
-            update(Profile)
-            .where(Profile.id == profile.id)
-            .values(embedding_status=EmbeddingStatus.PENDING)
-        )
-
-
 def test_a_profile_waiting_for_its_embedding_keeps_its_matches(clean_db: Engine) -> None:
     indexed_jobs(clean_db, one=RECENT)
     profile = add_profile(clean_db, summary=SUMMARY)

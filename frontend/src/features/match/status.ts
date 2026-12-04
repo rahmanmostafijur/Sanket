@@ -11,6 +11,7 @@ export const POLL_GIVE_UP_MS = 10 * 60_000
 
 export const PREPARING_NOTE = 'Scoring the jobs we already have. This takes a moment.'
 export const LIMITED_NOTE = 'Matching on skills and keywords only for now because the embedding service is unavailable. Results improve automatically.'
+export const STOPPED_NOTE = 'Still preparing. Sanket stopped checking automatically after a while.'
 export const DELAYED_NOTE = 'Matching is taking longer than usual. Your profile will be matched when it is ready.'
 
 export function isPreparing(profile: Pick<Profile, 'matching_status'> | null | undefined): boolean {
@@ -41,6 +42,12 @@ const runs = new WeakMap<object, PollState>()
  */
 export function restartProfilePolling(owner: object, readsSoFar: number, now: number = Date.now()): void {
   runs.set(owner, { startedAt: now, firstRead: readsSoFar + 1 })
+}
+
+/** Whether the automatic reading of the profiles ran for its ten minutes and stopped, for `owner`. */
+export function hasStoppedPolling(owner: object, now: number = Date.now()): boolean {
+  const run = runs.get(owner)
+  return run !== undefined && now - run.startedAt >= POLL_GIVE_UP_MS
 }
 
 /**

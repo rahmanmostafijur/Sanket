@@ -37,7 +37,7 @@ from sanket.profiles.store import (
     reset_failed_embedding,
 )
 from sanket.profiles.text import build_profile_text, content_hash
-from sanket.queue.base import TaskQueue
+from sanket.queue.base import DeadLetterForgetter, TaskQueue
 from sanket.queue.tasks import (
     NO_EMBEDDING,
     TASK_EMBED_PROFILE,
@@ -143,20 +143,41 @@ def retry_matching(
     owner_id: str, profile_id: int, *, queue: TaskQueue | None, db_engine: Engine = engine
 ) -> ProfileRow:
     """Queue the embedding and the matching of the owner's profile again, for a profile whose
-    matching is delayed or otherwise not done. A failed embedding is shown as pending again.
-    Raises `ProfileNotFoundError` (also for another owner's profile) and
-    `MatchingUnavailableError` when nothing could be queued."""
-    with db_engine.begin() as conn:
-        if get_profile(conn, owner_id, profile_id) is None:
-            raise ProfileNotFoundError(profile_id)
-        reset_failed_embedding(conn, owner_id, profile_id)
-        profile = get_profile(conn, owner_id, profile_id)
-    assert profile is not None
+    matching is delayed or otherwise not done.
+
+    A dead-lettered run of the same work holds its key, so it is dropped first; otherwise the
+    new run would be refused as a duplicate and nothing would happen. Only once the work is
+    queued is a failed embedding shown as pending again: when nothing could be queued the
+    profile keeps the state it had. Raises `ProfileNotFoundError` (also for another owner's
+    profile) and `MatchingUnavailableError` when nothing could be queued."""
+    profile = get(owner_id, profile_id, db_engine)
+    if queue is None or not _forget_dead_letters(queue, profile):
+        raise MatchingUnavailableError("matching cannot be queued right now")
     embedding = schedule_embedding(queue, profile)
     matching = schedule_matching(queue, profile)
     if not (embedding or matching):
         raise MatchingUnavailableError("matching cannot be queued right now")
-    return profile
+    with db_engine.begin() as conn:
+        reset_failed_embedding(conn, owner_id, profile_id)
+    return get(owner_id, profile_id, db_engine)
+
+
+def _forget_dead_letters(queue: TaskQueue, profile: ProfileRow) -> bool:
+    """Drop the dead letters that would block queueing this profile's work again. False when
+    the queue could not be asked."""
+    if not isinstance(queue, DeadLetterForgetter):
+        return True
+    try:
+        queue.forget_dead_letter(
+            TASK_EMBED_PROFILE, embed_profile_key(profile.id, profile.content_hash)
+        )
+        queue.forget_dead_letter(
+            TASK_MATCH_PROFILE, match_profile_key(profile.id, profile.content_hash, NO_EMBEDDING)
+        )
+    except Exception:  # the queue backend may fail in any way
+        logger.exception("Dropping the dead letters of profile %d failed", profile.id)
+        return False
+    return True
 
 
 def create_profile(

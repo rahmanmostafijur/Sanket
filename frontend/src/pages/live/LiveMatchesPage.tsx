@@ -7,6 +7,7 @@ import { CompanyAvatar } from '@/components/jobs/CompanyAvatar'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { CoverageLabel } from '@/components/match/CoverageLabel'
 import { MatchRing } from '@/components/match/MatchVisuals'
+import { CheckAgain } from '@/components/match/CheckAgain'
 import { RetryMatching } from '@/components/match/RetryMatching'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/badge'
@@ -239,6 +240,7 @@ export default function LiveMatchesPage() {
               icon={<MatchRing score={0} size={44} />}
               title="Preparing your matches"
               description={PREPARING_NOTE}
+              action={<CheckAgain profile={profile} withNote />}
             />
           ) : entries.length === 0 ? (
             <EmptyState

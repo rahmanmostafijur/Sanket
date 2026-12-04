@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 
 class TaskError(Exception):
@@ -114,6 +114,16 @@ class TaskQueue(Protocol):
         ...
 
     def health(self) -> QueueHealth: ...
+
+
+@runtime_checkable
+class DeadLetterForgetter(Protocol):
+    """A queue that keeps dead letters under their key, so the key cannot be queued again until the
+    dead letter is dropped. A queue that does not keep them need not implement it."""
+
+    def forget_dead_letter(self, task_name: str, key: str) -> bool:
+        """Drop the dead letter of this task and key, if there is one; True if one was dropped."""
+        ...
 
 
 class DeadLetterStore(Protocol):

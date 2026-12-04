@@ -9,6 +9,7 @@ import { FilterChips, type SortKey } from '@/components/jobs/FilterChips'
 import { FilterPanel } from '@/components/jobs/FilterPanel'
 import { JobCard, JobCardSkeleton } from '@/components/jobs/JobCard'
 import { MatchingProfileBanner } from '@/components/jobs/MatchingProfileBanner'
+import { CheckAgain } from '@/components/match/CheckAgain'
 import { RetryMatching } from '@/components/match/RetryMatching'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
@@ -194,6 +195,7 @@ export default function OverviewPage() {
                     withJob.length === 0 ? (
                       <>
                         {isDelayed(profile) ? <RetryMatching profileId={profile.id} /> : null}
+                        <CheckAgain profile={profile} withNote />
                         <Button onClick={() => navigate('/discover')}>Discover jobs</Button>
                       </>
                     ) : (
