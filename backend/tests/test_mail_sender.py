@@ -1,6 +1,8 @@
 """The SMTP mailer sends to exactly one validated address, and builds the message through the
 EmailMessage API."""
 
+import logging
+import smtplib
 from typing import Any, ClassVar, Self
 
 import pytest
@@ -146,3 +148,103 @@ def test_a_message_whose_headers_read_back_as_the_one_address_is_sent(
     [(sent, kwargs)] = fake_smtp.instances[0].sent
     assert kwargs["to_addrs"] == ["owner@example.com"]
     assert sender.names_only_the_recipient(sent, message)
+
+
+# --- what is logged when sending fails ----------------------------------------------------------
+
+ADDRESS = "ada.lovelace@example.com"
+
+
+def _refused() -> Exception:
+    return smtplib.SMTPRecipientsRefused(
+        {ADDRESS: (550, f"5.1.1 <{ADDRESS}> no such user".encode())}
+    )
+
+
+FAILURES = [
+    (_refused(), "SMTPRecipientsRefused", "550"),
+    (
+        smtplib.SMTPResponseException(452, f"mailbox of {ADDRESS} is full".encode()),
+        "SMTPResponseException",
+        "452",
+    ),
+    (smtplib.SMTPDataError(554, f"rejected {ADDRESS}".encode()), "SMTPDataError", "554"),
+    (
+        smtplib.SMTPAuthenticationError(535, b"bad credentials for mailer@example.com"),
+        "SMTPAuthenticationError",
+        "535",
+    ),
+    (
+        smtplib.SMTPServerDisconnected(f"lost the connection while sending to {ADDRESS}"),
+        "SMTPServerDisconnected",
+        None,
+    ),
+    (OSError(f"cannot reach the host of {ADDRESS}"), "OSError", None),
+    (RuntimeError(f"unexpected failure for {ADDRESS}"), "RuntimeError", None),
+]
+
+
+class _FailingSmtp(_FakeSmtp):
+    failure: ClassVar[Exception] = RuntimeError("unset")
+
+    def send_message(self, message: Any, **kwargs: Any) -> None:
+        raise self.failure
+
+
+@pytest.mark.parametrize(("failure", "class_name", "code"), FAILURES)
+def test_a_failed_send_logs_the_class_and_status_code_and_no_address(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    failure: Exception,
+    class_name: str,
+    code: str | None,
+) -> None:
+    _FailingSmtp.failure = failure
+    monkeypatch.setattr(sender.smtplib, "SMTP", _FailingSmtp)
+
+    with caplog.at_level(logging.DEBUG):
+        _mailer().send(
+            MailMessage(to=ADDRESS, subject="Reset your password", body="the secret link")
+        )
+
+    errors = [record for record in caplog.records if record.levelno >= logging.ERROR]
+    assert len(errors) == 1
+    logged = errors[0]
+    assert class_name in logged.getMessage()
+    assert (code is None) or f"SMTP status {code}" in logged.getMessage()
+    assert (code is not None) or "status" not in logged.getMessage()
+    assert logged.exc_info is None and logged.exc_text is None  # no traceback, which holds the text
+    everything = caplog.text + " ".join(str(arg) for arg in logged.args or ())
+    for leaked in (
+        "ada",
+        "lovelace",
+        "example.com",
+        "mailer@",
+        "the secret link",
+        "Reset your password",
+    ):
+        assert leaked not in everything.replace("smtp.test", "")
+
+
+def test_a_failure_while_logging_in_is_logged_the_same_way_and_swallowed(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    class _LoginFails(_FakeSmtp):
+        def login(self, user: str, password: str) -> None:
+            raise smtplib.SMTPAuthenticationError(535, b"bad credentials for mailer@example.com")
+
+        def starttls(self, **kwargs: Any) -> None:
+            return None
+
+    monkeypatch.setattr(sender.smtplib, "SMTP", _LoginFails)
+    mailer = SmtpMailer(
+        SmtpServer(
+            host="mail.test", port=587, sender="no-reply@sanket.test", user="mailer", password="pw"
+        )
+    )
+
+    with caplog.at_level(logging.DEBUG):
+        mailer.send(MailMessage(to=ADDRESS, subject="Hi", body="Body"))
+
+    assert "SMTPAuthenticationError (SMTP status 535)" in caplog.text
+    assert "example.com" not in caplog.text.replace("sanket.test", "")

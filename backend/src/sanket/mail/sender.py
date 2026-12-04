@@ -99,12 +99,35 @@ def names_only_the_recipient(mime: EmailMessage, message: MailMessage) -> bool:
     return _header_names_only(parsed, "Reply-To", reply_to)
 
 
+def _status_codes(error: Exception) -> list[int]:
+    """The SMTP status codes the error carries: the server's reply, or one per refused recipient."""
+    if isinstance(error, smtplib.SMTPRecipientsRefused):
+        return sorted({code for code, _ in error.recipients.values()})
+    code = getattr(error, "smtp_code", None)
+    return [code] if isinstance(code, int) else []
+
+
+def _log_failure(server: SmtpServer, error: Exception) -> None:
+    """Log that sending failed: the error's class and the SMTP status code, nothing else. The
+    error's text is left out on purpose, because a refused recipient is quoted in it, and so is
+    no traceback, which would carry that text. Nor is the message or any address logged."""
+    codes = _status_codes(error)
+    status = f" (SMTP status {', '.join(str(code) for code in codes)})" if codes else ""
+    logger.error(
+        "Sending an email through %s:%d failed: %s%s",
+        server.host,
+        server.port,
+        type(error).__name__,
+        status,
+    )
+
+
 class SmtpMailer:
     def __init__(self, server: SmtpServer) -> None:
         self._server = server
 
     def send(self, message: MailMessage) -> None:
-        """Send the message; any failure is logged (never with the message) and swallowed.
+        """Send the message; any failure is logged (class and status code only) and swallowed.
 
         The one recipient must be a valid address, checked here again whatever the caller did:
         an account stored before the address rules were strict must not send its mail to
@@ -125,8 +148,8 @@ class SmtpMailer:
                     connection.login(server.user, server.password or "")
                 # The envelope names exactly the one address, whatever the To header parses to.
                 connection.send_message(mime, to_addrs=[message.to])
-        except (OSError, smtplib.SMTPException, ValueError):
-            logger.exception("Sending an email through %s:%d failed", server.host, server.port)
+        except Exception as error:  # noqa: BLE001 - nothing may reach the caller's caller
+            _log_failure(server, error)
 
     def _connect(self) -> smtplib.SMTP:
         server = self._server

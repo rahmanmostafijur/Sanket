@@ -3,6 +3,7 @@
 import io
 import json
 import logging
+import sys
 from collections.abc import Iterator
 from typing import Any
 
@@ -124,3 +125,37 @@ def test_configure_logging_keeps_foreign_handlers_and_quiets_http_clients(
     assert foreign in logging.getLogger().handlers
     assert logging.getLogger().level == logging.WARNING
     assert logging.getLogger("httpx").level == logging.WARNING
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "recipient ada.lovelace@example.com refused",
+        "{'ada+tag@mail.example.co.uk': (550, b'no such user')}",
+        "to <first.last@example.org> failed",
+    ],
+)
+def test_an_email_address_is_masked_in_any_log_text(text: str) -> None:
+    masked = redact(text)
+
+    assert "@" not in masked and "[email]" in masked
+
+
+def test_a_connection_url_keeps_its_own_masking_and_is_not_taken_for_an_address() -> None:
+    assert redact("postgresql://user:hunter2@db:5432/x") == "postgresql://user:***@db:5432/x"
+
+
+def test_an_address_in_an_exception_is_masked_by_both_formatters() -> None:
+    try:
+        raise RuntimeError("recipient ada.lovelace@example.com refused")
+    except RuntimeError:
+        failure = logging.LogRecord(
+            "sanket.test", logging.ERROR, __file__, 1, "send failed", (), sys.exc_info()
+        )
+
+    as_json = JsonFormatter().format(failure)
+    as_text = TextFormatter().format(failure)
+
+    for line in (as_json, as_text):
+        assert "ada.lovelace" not in line and "example.com" not in line
+    assert "[email]" in json.loads(as_json)["exception"]

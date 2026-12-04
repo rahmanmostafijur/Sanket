@@ -3,7 +3,8 @@
 `configure_logging` installs one handler on the root logger writing either JSON lines or plain
 text. Both carry the request id of the request being handled (a context variable set by the API
 middleware), and both pass every line through `redact`, which masks bearer tokens, passwords in
-connection URLs, API keys and the like, in the message and in exception tracebacks.
+connection URLs, API keys, email addresses and the like, in the message and in exception
+tracebacks.
 """
 
 import json
@@ -18,6 +19,7 @@ request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 HANDLER_NAME = "sanket"
 REDACTED = "***"
+REDACTED_EMAIL = "[email]"
 TEXT_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
 # Chatty libraries that log full URLs (the embedding key travels in a query string or header).
 QUIET_LOGGERS = ("httpx", "httpcore", "google_genai", "urllib3")
@@ -38,6 +40,10 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         rf"\1{REDACTED}",
     ),
 )
+# An email address is personal data: a library's error text (an SMTP "recipient refused", a
+# database error that quotes a value) must not carry one into the logs. Runs last, so the
+# "user:***@host" left by the connection-URL rule above is not taken for one.
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+")
 _SENSITIVE_KEY = re.compile(r"(?i)password|passwd|secret|token|api[_-]?key|authorization|cookie")
 _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {
     "message",
@@ -49,7 +55,7 @@ _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", (), None)._
 def redact(text: str) -> str:
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
-    return text
+    return _EMAIL.sub(REDACTED_EMAIL, text)
 
 
 def _safe_value(key: str, value: Any) -> Any:
