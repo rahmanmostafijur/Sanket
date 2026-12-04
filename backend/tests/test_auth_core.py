@@ -15,7 +15,7 @@ from sanket.auth.keys import MIN_API_KEY_LENGTH, parse_api_keys
 from sanket.auth.principal import is_valid_owner_id
 from sanket.auth.stream_token import StreamTokens, feed_path
 from sanket.runtime_checks import ConfigError, check_api
-from tests.auth_helpers import API_KEY, SECRET, STREAM_SECRET, settings, token
+from tests.auth_helpers import API_KEY, PRODUCTION_MAIL, SECRET, STREAM_SECRET, settings, token
 
 PATH = feed_path(7)
 
@@ -261,6 +261,7 @@ def test_weak_secrets_and_bad_keys_are_all_reported_without_values() -> None:
         auth_api_keys="alice=tiny",
         auth_jwks_url="http://idp.test/jwks",
         environment="production",
+        **PRODUCTION_MAIL,
     )
 
     with pytest.raises(ConfigError) as caught:
@@ -271,5 +272,7 @@ def test_weak_secrets_and_bad_keys_are_all_reported_without_values() -> None:
 
 
 def test_a_valid_production_configuration_starts() -> None:
-    check_api(settings(environment="production", auth_jwks_url="https://idp.test/jwks"))
+    check_api(
+        settings(environment="production", auth_jwks_url="https://idp.test/jwks", **PRODUCTION_MAIL)
+    )
     check_api(settings(auth_jwt_secret=None, auth_dev_bypass=True))

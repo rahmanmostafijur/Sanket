@@ -17,6 +17,7 @@ from sanket.auth.authenticator import authenticator_from_settings, dev_bypass_al
 from sanket.auth.errors import UnauthenticatedError
 from sanket.config import DEV_BYPASS_IN_PRODUCTION, Settings, describe_settings_error
 from sanket.runtime_checks import ConfigError, check_api
+from tests.auth_helpers import PRODUCTION_MAIL
 from tests.auth_helpers import settings as api_settings
 
 PASSWORD = "s3cret-pw-9f3a"
@@ -99,7 +100,9 @@ def test_the_api_check_accepts_the_bypass_in_test_as_the_only_authentication() -
 
 
 def test_a_settings_object_that_skipped_validation_is_still_refused_at_the_api_check() -> None:
-    config = api_settings(environment="production", auth_jwks_url="https://idp.test/jwks")
+    config = api_settings(
+        environment="production", auth_jwks_url="https://idp.test/jwks", **PRODUCTION_MAIL
+    )
     forced = config.model_copy(update={"auth_dev_bypass": True})
 
     assert not dev_bypass_allowed(forced)

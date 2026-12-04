@@ -16,6 +16,12 @@ from tests.index_helpers import SPEC
 SECRET = "unit-test-secret-of-at-least-32-characters"
 STREAM_SECRET = "stream-test-secret-of-at-least-32-chars"
 API_KEY = "api-key-for-tests-0123456789abcdef"
+# The mail settings an API needs in production (see sanket.runtime_checks).
+PRODUCTION_MAIL = {
+    "smtp_host": "smtp.example.org",
+    "mail_from": "no-reply@sanket.example.org",
+    "public_base_url": "https://sanket.example.org",
+}
 
 
 def token(secret: str = SECRET, algorithm: str = "HS256", **claims: Any) -> str:

@@ -22,7 +22,7 @@ from sanket.api.health import (
 from sanket.embeddings.fake import FakeEmbeddingClient
 from sanket.queue.base import QueueHealth
 from sanket.queue.memory import InMemoryTaskQueue
-from tests.auth_helpers import ALICE_HEADERS, bearer, settings
+from tests.auth_helpers import ALICE_HEADERS, PRODUCTION_MAIL, bearer, settings
 
 
 def dead_engine() -> Engine:
@@ -200,7 +200,11 @@ def test_a_metrics_token_is_required_when_set(clean_db: Engine) -> None:
 
 
 def test_production_without_a_metrics_token_does_not_serve_metrics(clean_db: Engine) -> None:
-    production = {"environment": "production", "auth_jwks_url": "https://idp.test/jwks"}
+    production = {
+        "environment": "production",
+        "auth_jwks_url": "https://idp.test/jwks",
+        **PRODUCTION_MAIL,
+    }
 
     hidden = client_for(clean_db, **production).get("/metrics")
     served = client_for(clean_db, metrics_token="scrape-token-value", **production).get(

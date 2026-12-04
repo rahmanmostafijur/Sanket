@@ -6,6 +6,8 @@ here, so a misconfigured deployment stops at start instead of failing on the fir
 Every problem is collected and reported together. Messages name the setting, never its value.
 """
 
+from urllib.parse import urlsplit
+
 from sanket.auth.authenticator import dev_bypass_allowed
 from sanket.auth.jwt_verifier import MIN_SECRET_LENGTH
 from sanket.auth.keys import parse_api_keys
@@ -73,8 +75,36 @@ def _auth_problems(config: Settings) -> list[str]:
     return problems
 
 
+def _base_url_problems(value: str | None) -> list[str]:
+    if value is None:
+        return ["PUBLIC_BASE_URL is required in production (the links in emails are built from it)"]
+    if "://" not in value:
+        return ["PUBLIC_BASE_URL has no scheme: it must start with https://"]
+    if not value.lower().startswith("https://"):
+        return ["PUBLIC_BASE_URL must be an https URL"]
+    if not urlsplit(value).hostname:
+        return ["PUBLIC_BASE_URL has no host name"]
+    return []
+
+
+def _mail_problems(config: Settings) -> list[str]:
+    """In production the API must be able to send mail: a password reset is useless without it,
+    and a link built from a plain-http or missing base URL would leak or break."""
+    if not config.is_production:
+        return []
+    problems: list[str] = []
+    if config.mail_from is None:
+        problems.append("MAIL_FROM is required in production (the sender of every email)")
+    problems.extend(_base_url_problems(config.public_base_url))
+    if config.smtp_host is None:
+        problems.append("SMTP_HOST is required in production (nothing can be emailed without it)")
+    if config.smtp_user is not None and config.smtp_password is None:
+        problems.append("SMTP_PASSWORD is required when SMTP_USER is set")
+    return problems
+
+
 def api_problems(config: Settings) -> list[str]:
-    return _auth_problems(config)
+    return [*_auth_problems(config), *_mail_problems(config)]
 
 
 def check_api(config: Settings) -> None:
