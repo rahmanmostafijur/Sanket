@@ -34,6 +34,7 @@ from sanket.profiles.store import (
     list_profiles,
     lock_owner,
     replace_profile,
+    reset_failed_embedding,
 )
 from sanket.profiles.text import build_profile_text, content_hash
 from sanket.queue.base import TaskQueue
@@ -64,6 +65,10 @@ class ProfileNameTakenError(ProfileError):
 
 class ProfileLimitError(ProfileError):
     """The owner has as many profiles as allowed."""
+
+
+class MatchingUnavailableError(ProfileError):
+    """Matching cannot be queued now (no task queue, or it is down)."""
 
 
 class ProfileInvalidError(ProfileError):
@@ -132,6 +137,26 @@ def schedule_work(queue: TaskQueue | None, profile: ProfileRow) -> None:
     """Embed the profile's content and match the jobs we already have (both in the background)."""
     schedule_embedding(queue, profile)
     schedule_matching(queue, profile)
+
+
+def retry_matching(
+    owner_id: str, profile_id: int, *, queue: TaskQueue | None, db_engine: Engine = engine
+) -> ProfileRow:
+    """Queue the embedding and the matching of the owner's profile again, for a profile whose
+    matching is delayed or otherwise not done. A failed embedding is shown as pending again.
+    Raises `ProfileNotFoundError` (also for another owner's profile) and
+    `MatchingUnavailableError` when nothing could be queued."""
+    with db_engine.begin() as conn:
+        if get_profile(conn, owner_id, profile_id) is None:
+            raise ProfileNotFoundError(profile_id)
+        reset_failed_embedding(conn, owner_id, profile_id)
+        profile = get_profile(conn, owner_id, profile_id)
+    assert profile is not None
+    embedding = schedule_embedding(queue, profile)
+    matching = schedule_matching(queue, profile)
+    if not (embedding or matching):
+        raise MatchingUnavailableError("matching cannot be queued right now")
+    return profile
 
 
 def create_profile(

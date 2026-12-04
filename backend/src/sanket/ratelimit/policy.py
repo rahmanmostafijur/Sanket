@@ -19,6 +19,8 @@ class RateLimits:
     auth_email_requests: int = 5
     # CV imports, per owner.
     cv_requests: int = 5
+    # Asking for the matching of a profile to be queued again, per owner.
+    retry_matching_requests: int = 5
     # Password-reset requests and contact messages, per hour.
     forgot_ip_per_hour: int = 10
     forgot_email_per_hour: int = 3
@@ -37,6 +39,7 @@ def limits_from_settings(config: Settings) -> RateLimits:
         auth_requests=config.rate_limit_auth_requests,
         auth_email_requests=config.rate_limit_auth_email_requests,
         cv_requests=config.rate_limit_cv_requests,
+        retry_matching_requests=config.rate_limit_retry_matching_requests,
         forgot_ip_per_hour=config.rate_limit_forgot_ip_per_hour,
         forgot_email_per_hour=config.rate_limit_forgot_email_per_hour,
         contact_per_hour=config.rate_limit_contact_per_hour,

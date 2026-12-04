@@ -6,7 +6,7 @@ from sqlalchemy import Engine
 
 from sanket.api.profile_schemas import matching_status_of
 from sanket.matching.loaders import skill_candidates
-from sanket.matching.service import SKIP_NOT_READY, match_profile
+from sanket.matching.service import match_profile
 from sanket.profiles.service import get as get_profile_row
 from tests.index_helpers import set_posting_count
 from tests.match_helpers import OWNER, add_profile, config, index_all, match_rows
@@ -86,15 +86,32 @@ def test_a_profile_with_an_embedding_is_matched_with_it_and_marked_ready(
     assert row["components"]["cosine"]["value"] is not None
 
 
-def test_a_profile_without_skills_and_without_an_embedding_waits(clean_db: Engine) -> None:
+def test_a_profile_without_skills_and_without_an_embedding_is_matched_on_its_titles(
+    clean_db: Engine,
+) -> None:
+    wanted = job(clean_db, "Writes services", title="Backend Engineer")
     job(clean_db, "Python developer")
     profile = add_profile(clean_db, embed=False)
 
     summary = run(clean_db, profile.id)
 
-    assert summary.skipped == SKIP_NOT_READY
+    assert summary.skipped is None
+    assert [row["job_id"] for row in match_rows(clean_db)] == [wanted]
+    after = get_profile_row(OWNER, profile.id, clean_db)
+    assert matching_status_of(after) == "limited"  # matched, and refined once embedded
+
+
+def test_a_profile_that_names_no_skills_and_no_titles_is_not_left_preparing(
+    clean_db: Engine,
+) -> None:
+    job(clean_db, "Writes services", title="Backend Engineer")
+    profile = add_profile(clean_db, embed=False, desired_titles=[])
+
+    summary = run(clean_db, profile.id)
+
+    assert summary.skipped is None
     assert match_rows(clean_db) == []
-    assert matching_status_of(get_profile_row(OWNER, profile.id, clean_db)) == "preparing"
+    assert matching_status_of(get_profile_row(OWNER, profile.id, clean_db)) == "limited"
 
 
 def test_only_the_best_jobs_stay_matched_most_required_skills_first(clean_db: Engine) -> None:

@@ -6,6 +6,7 @@ same session settings as search (`hnsw.ef_search`, iterative scan), and cosine s
 """
 
 import logging
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -32,6 +33,8 @@ from sanket.skills import listed_spellings, sql_patterns
 logger = logging.getLogger(__name__)
 
 UNKNOWN = "unknown"
+# Words shorter than this are too common in job titles ("of", "to", "ux") to select jobs by.
+MIN_TITLE_WORD_CHARS = 3
 # How much of a posting is read for skills it mentions (the extraction may have missed some).
 MAX_TEXT_CHARS = 20_000
 
@@ -229,6 +232,39 @@ def skill_candidates(
         .select_from(Job)
         .outerjoin(posting, posting.id == Job.representative_posting_id)
         .join(extraction, true(), isouter=True)
+        .where(Job.posting_count > 0, posted_at() >= since, or_(*found))
+        .order_by(hits.desc(), posted_at().desc(), Job.id)
+        .limit(limit)
+    )
+    with db_engine.connect() as conn:
+        rows = conn.execute(stmt).all()
+    return [row[0] for row in rows]
+
+
+def title_candidates(
+    titles: Sequence[str], since: datetime, limit: int, db_engine: Engine = engine
+) -> list[int]:
+    """Live jobs posted since `since` whose title shares a word with one of the desired `titles`,
+    those sharing the most words first and then the newest, at most `limit`. The way to find
+    jobs for a profile that has no skills and no usable embedding.
+
+    A pre-selection only: the scorer decides how much of a desired title a job title covers.
+    """
+    words = sorted(
+        {
+            w
+            for t in titles
+            for w in re.findall(r"\w+", t.casefold())
+            if len(w) >= MIN_TITLE_WORD_CHARS
+        }
+    )
+    if not words:
+        return []
+    title = func.lower(func.coalesce(Job.title, ""))
+    found = [title.contains(word, autoescape=True) for word in words]
+    hits = sum((case((cond, 1), else_=0) for cond in found[1:]), case((found[0], 1), else_=0))
+    stmt = (
+        select(Job.id)
         .where(Job.posting_count > 0, posted_at() >= since, or_(*found))
         .order_by(hits.desc(), posted_at().desc(), Job.id)
         .limit(limit)

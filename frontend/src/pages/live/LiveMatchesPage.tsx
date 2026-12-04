@@ -7,12 +7,13 @@ import { CompanyAvatar } from '@/components/jobs/CompanyAvatar'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { CoverageLabel } from '@/components/match/CoverageLabel'
 import { MatchRing } from '@/components/match/MatchVisuals'
+import { RetryMatching } from '@/components/match/RetryMatching'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/badge'
 import { Card, Skeleton, StatusDot } from '@/components/ui/primitives'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { isPreparing, PREPARING_NOTE } from '@/features/match/status'
+import { DELAYED_NOTE, isDelayed, isPreparing, PREPARING_NOTE } from '@/features/match/status'
 import { useActiveProfile, useMatches } from '@/hooks/data'
 import { useFeedEntries } from '@/hooks/useFeedEntries'
 import { useLiveStatus } from '@/hooks/useLiveStatus'
@@ -223,6 +224,14 @@ export default function LiveMatchesPage() {
               title="No profile to match against"
               description="Live matches are found for a profile. Create one and new matches will stream in here."
               action={<Button variant="primary" onClick={() => navigate('/profile/matching')}>Create profile</Button>}
+            />
+          ) : entries.length === 0 && isDelayed(profile) ? (
+            <EmptyState
+              className="rounded-[14px] border border-line bg-surface"
+              icon={<MatchRing score={0} size={44} />}
+              title="Matching is delayed"
+              description={DELAYED_NOTE}
+              action={<RetryMatching profileId={profile.id} />}
             />
           ) : entries.length === 0 && isPreparing(profile) ? (
             <EmptyState

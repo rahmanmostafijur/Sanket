@@ -243,6 +243,9 @@ class Settings(BaseSettings):
     # POST /cv/import, per window and per signed-in owner: each call costs a model request.
     # Like the sign-in limits it applies even with RATE_LIMIT_ENABLED=false.
     rate_limit_cv_requests: int = Field(default=5, ge=1)
+    # POST /profiles/{id}/retry-matching, per window and per signed-in owner: each call queues
+    # an embedding request. Like the sign-in limits it applies even with RATE_LIMIT_ENABLED=false.
+    rate_limit_retry_matching_requests: int = Field(default=5, ge=1)
     # POST /auth/forgot-password: requests per hour per client address and per email address.
     # Like the sign-in limits they apply even with RATE_LIMIT_ENABLED=false.
     rate_limit_forgot_ip_per_hour: int = Field(default=10, ge=1)

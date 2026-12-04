@@ -7,7 +7,6 @@ from sqlalchemy import Engine, delete, update
 
 from sanket.matching.service import (
     SKIP_MISSING,
-    SKIP_NOT_READY,
     MatchSummary,
     match_job,
     match_profile,
@@ -223,7 +222,7 @@ def test_a_missing_profile_is_skipped(clean_db: Engine) -> None:
     assert run(clean_db, 999) == MatchSummary(skipped=SKIP_MISSING)
 
 
-def test_a_profile_waiting_for_its_embedding_is_skipped_and_keeps_its_matches(
+def test_a_profile_waiting_for_its_embedding_is_matched_on_its_titles_and_keeps_its_matches(
     clean_db: Engine,
 ) -> None:
     indexed_jobs(clean_db, one=RECENT)
@@ -236,27 +235,45 @@ def test_a_profile_waiting_for_its_embedding_is_skipped_and_keeps_its_matches(
             .values(embedding_status=EmbeddingStatus.PENDING)
         )
 
+
+def test_a_profile_waiting_for_its_embedding_keeps_its_matches(clean_db: Engine) -> None:
+    indexed_jobs(clean_db, one=RECENT)
+    profile = add_profile(clean_db, summary=SUMMARY)
+    run(clean_db, profile.id)
+    with clean_db.begin() as conn:
+        conn.execute(
+            update(Profile)
+            .where(Profile.id == profile.id)
+            .values(embedding_status=EmbeddingStatus.PENDING)
+        )
+
     summary = run(clean_db, profile.id)
 
-    assert summary == MatchSummary(skipped=SKIP_NOT_READY)
+    assert summary.skipped is None and summary.evaluated == 1
     assert set(statuses(clean_db).values()) == {"active"}
 
 
-def test_a_never_embedded_profile_is_skipped(clean_db: Engine) -> None:
+def test_a_never_embedded_profile_is_matched_on_its_titles(clean_db: Engine) -> None:
     indexed_jobs(clean_db, one=RECENT)
     profile = add_profile(clean_db, summary=SUMMARY, embed=False)
 
-    assert run(clean_db, profile.id) == MatchSummary(skipped=SKIP_NOT_READY)
-    assert match_rows(clean_db) == []
+    summary = run(clean_db, profile.id)
+
+    assert summary == MatchSummary(evaluated=1, created=1)
+    [row] = match_rows(clean_db)
+    assert row["components"]["cosine"]["value"] is None
+    assert row["components"]["title"]["best"] == "Backend Engineer"
 
 
-def test_a_ready_profile_with_no_stored_vector_is_skipped(clean_db: Engine) -> None:
+def test_a_ready_profile_with_no_stored_vector_is_matched_on_its_titles(
+    clean_db: Engine,
+) -> None:
     indexed_jobs(clean_db, one=RECENT)
     profile = add_profile(clean_db, summary=SUMMARY)
     with clean_db.begin() as conn:
         conn.execute(delete(ProfileEmbedding).where(ProfileEmbedding.profile_id == profile.id))
 
-    assert run(clean_db, profile.id) == MatchSummary(skipped=SKIP_NOT_READY)
+    assert run(clean_db, profile.id) == MatchSummary(evaluated=1, created=1)
 
 
 def test_a_notifier_that_raises_does_not_fail_matching_a_profile(clean_db: Engine) -> None:

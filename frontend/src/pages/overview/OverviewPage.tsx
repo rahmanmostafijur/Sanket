@@ -9,11 +9,12 @@ import { FilterChips, type SortKey } from '@/components/jobs/FilterChips'
 import { FilterPanel } from '@/components/jobs/FilterPanel'
 import { JobCard, JobCardSkeleton } from '@/components/jobs/JobCard'
 import { MatchingProfileBanner } from '@/components/jobs/MatchingProfileBanner'
+import { RetryMatching } from '@/components/match/RetryMatching'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { Segmented, UnderlineTabs } from '@/components/ui/Tabs'
 import { compareMatches } from '@/features/match/rank'
-import { isPreparing, PREPARING_NOTE } from '@/features/match/status'
+import { DELAYED_NOTE, isDelayed, isPreparing, PREPARING_NOTE } from '@/features/match/status'
 import { activeFilterCount, EMPTY_FILTERS, filtersToApi, filtersToParams, matchesFilters, type JobFilters } from '@/features/jobs/filters'
 import { useActiveProfile, useJobList, useMatches, useMe } from '@/hooks/data'
 import { useIsGuest } from '@/lib/auth'
@@ -177,11 +178,13 @@ export default function OverviewPage() {
                 <EmptyState
                   className="rounded-[14px] border border-line bg-surface"
                   icon={<SearchX />}
-                  title={withJob.length === 0 ? (isPreparing(profile) ? 'Preparing your matches' : 'No matches yet') : 'No matches for these filters'}
+                  title={withJob.length === 0 ? (isPreparing(profile) ? 'Preparing your matches' : isDelayed(profile) ? 'Matching is delayed' : 'No matches yet') : 'No matches for these filters'}
                   description={
                     withJob.length === 0
                       ? isPreparing(profile)
                         ? PREPARING_NOTE
+                        : isDelayed(profile)
+                        ? DELAYED_NOTE
                         : profile.embedding_status === 'ready'
                         ? 'Matches appear as new jobs are indexed and fit your profile. Meanwhile, search all jobs.'
                         : 'Your profile is being prepared for matching. Matches appear once it is ready.'
@@ -189,7 +192,10 @@ export default function OverviewPage() {
                   }
                   action={
                     withJob.length === 0 ? (
-                      <Button onClick={() => navigate('/discover')}>Discover jobs</Button>
+                      <>
+                        {isDelayed(profile) ? <RetryMatching profileId={profile.id} /> : null}
+                        <Button onClick={() => navigate('/discover')}>Discover jobs</Button>
+                      </>
                     ) : (
                       <Button onClick={() => { setFilters(EMPTY_FILTERS); setTab('all') }}>Reset filters</Button>
                     )

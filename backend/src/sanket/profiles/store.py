@@ -203,6 +203,21 @@ def mark_embedding(
     return bool(conn.execute(stmt).rowcount)
 
 
+def reset_failed_embedding(conn: Connection, owner_id: str, profile_id: int) -> bool:
+    """Put a `failed` embedding back to `pending` (error cleared), for the owner's profile, so a
+    new attempt is shown as under way. False when there was nothing to reset."""
+    stmt = (
+        update(Profile)
+        .where(
+            Profile.id == profile_id,
+            Profile.owner_id == owner_id,
+            Profile.embedding_status == EmbeddingStatus.FAILED,
+        )
+        .values(embedding_status=EmbeddingStatus.PENDING, embedding_error=None)
+    )
+    return bool(conn.execute(stmt).rowcount)
+
+
 def mark_matched(
     conn: Connection, profile_id: int, profile_hash: str, *, with_embeddings: bool
 ) -> bool:

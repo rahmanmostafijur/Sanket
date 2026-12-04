@@ -41,6 +41,7 @@ export interface DataSource {
   createProfile: (profile: ProfileWrite) => Promise<Profile>
   replaceProfile: (id: number, profile: ProfileWrite) => Promise<Profile>
   deleteProfile: (id: number) => Promise<void>
+  retryProfileMatching: (id: number) => Promise<Profile>
   /** Every active match of a profile, oldest first (as the API pages them). */
   listAllMatches: (profileId: number, signal?: AbortSignal) => Promise<Match[]>
 }
@@ -70,6 +71,7 @@ export function apiSource(config: ApiConfig): DataSource {
     createProfile: (profile) => api.createProfile(config, profile),
     replaceProfile: (id, profile) => api.replaceProfile(config, id, profile),
     deleteProfile: (id) => api.deleteProfile(config, id),
+    retryProfileMatching: (id) => api.retryProfileMatching(config, id),
     listAllMatches: async (profileId, signal) => {
       const all: Match[] = []
       let afterId = 0

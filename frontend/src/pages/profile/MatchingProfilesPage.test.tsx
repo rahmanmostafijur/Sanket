@@ -157,6 +157,68 @@ describe('matching progress notes', () => {
   })
 })
 
+describe('a profile whose matching is delayed', () => {
+  const DELAYED_TEXT = 'Matching is taking longer than usual. Your profile will be matched when it is ready.'
+  const delayed: Profile = { ...PROFILE, matching_status: 'delayed', matching_delay_reason: 'embedding_quota', embedding_status: 'failed', embedding_note: 'quota' }
+
+  it('says it is taking longer than usual and offers Retry', async () => {
+    stubApi({ 'GET /me': reply(200, ME), 'GET /profiles': reply(200, { items: [delayed] }) })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Basics' })
+
+    expect(screen.getByText(DELAYED_TEXT)).toBeInTheDocument()
+    expect(screen.getByText('Matching delayed')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
+    expect(screen.queryByText('Preparation failed: retrying')).not.toBeInTheDocument()
+  })
+
+  it('does not show Retry for a profile that is not delayed', async () => {
+    stubApi({ 'GET /me': reply(200, ME), 'GET /profiles': reply(200, { items: [{ ...PROFILE, matching_status: 'preparing' }] }) })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Basics' })
+
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    expect(screen.queryByText(DELAYED_TEXT)).not.toBeInTheDocument()
+  })
+
+  it('asks the API to retry, and shows the profile as preparing once it answers', async () => {
+    let retried = false
+    const calls = stubApi({
+      'GET /me': reply(200, ME),
+      'GET /profiles': async () => reply(200, { items: [retried ? { ...PROFILE, matching_status: 'preparing' } : delayed] }),
+      'POST /profiles/1/retry-matching': async () => {
+        retried = true
+        return reply(202, { ...PROFILE, matching_status: 'preparing' })
+      },
+    })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Basics' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    await screen.findByText('Scoring the jobs we already have. This takes a moment.')
+    expect(only(calls, 'POST', '/profiles/1/retry-matching')).toBeDefined()
+    expect(screen.queryByText(DELAYED_TEXT)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+  })
+
+  it('says so, and keeps Retry, when the API refuses', async () => {
+    stubApi({
+      'GET /me': reply(200, ME),
+      'GET /profiles': reply(200, { items: [delayed] }),
+      'POST /profiles/1/retry-matching': reply(429, { error: { code: 'rate_limited', message: 'too many requests, retry later' } }, { 'Retry-After': '30' }),
+    })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Basics' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too many requests/i)
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
+    expect(screen.getByText(DELAYED_TEXT)).toBeInTheDocument()
+  })
+})
+
 describe('the Strict switch', () => {
   const strictSwitch = () => screen.getByRole('switch', { name: /^Strict/ })
   const body = (calls: Call[], method: string, path: string) => JSON.parse(only(calls, method, path).init.body as string) as { strict_required_skills: boolean }

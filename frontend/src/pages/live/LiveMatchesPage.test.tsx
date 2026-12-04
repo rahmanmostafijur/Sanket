@@ -26,6 +26,16 @@ describe('the live matches page', () => {
     expect(screen.queryByText('Waiting for matches')).not.toBeInTheDocument()
   })
 
+  it('says matching is delayed, with a Retry, instead of "waiting" while the profile is delayed', async () => {
+    stubMatchesApi([makeProfile({ matching_status: 'delayed' })], [])
+    renderWithApp(<LiveMatchesPage />)
+
+    expect(await screen.findByText('Matching is delayed')).toBeInTheDocument()
+    expect(screen.getByText('Matching is taking longer than usual. Your profile will be matched when it is ready.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByText('Waiting for matches')).not.toBeInTheDocument()
+  })
+
   it('waits for matches when a ready profile has none', async () => {
     stubMatchesApi([makeProfile()], [])
     renderWithApp(<LiveMatchesPage />)

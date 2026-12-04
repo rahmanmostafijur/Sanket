@@ -34,6 +34,16 @@ describe('the overview page', () => {
     expect(screen.queryByText('No matches yet')).not.toBeInTheDocument()
   })
 
+  it('says matching is delayed, with a Retry, while the profile is delayed', async () => {
+    stubMatchesApi([makeProfile({ matching_status: 'delayed' })], [])
+    renderWithApp(<OverviewPage />)
+
+    expect(await screen.findByText('Matching is delayed')).toBeInTheDocument()
+    expect(screen.getByText('Matching is taking longer than usual. Your profile will be matched when it is ready.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByText('No matches yet')).not.toBeInTheDocument()
+  })
+
   it('says "No matches yet" for a ready profile with none', async () => {
     stubMatchesApi([makeProfile()], [])
     renderWithApp(<OverviewPage />)

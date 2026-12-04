@@ -1,4 +1,5 @@
 import {
+  type QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -9,13 +10,18 @@ import { ApiError } from '@/api/client'
 import type { CvProposal, Job, JobListParams, Match, Profile, ProfileWrite, SavedJobList, SearchParams } from '@/api/types'
 import { apiSource, type DataSource } from '@/data/source'
 import { rankMatches } from '@/features/match/rank'
-import { profilesRefetchInterval } from '@/features/match/status'
+import { profilesRefetchInterval, restartProfilePolling } from '@/features/match/status'
 import { useIsGuest } from '@/lib/auth'
 import { useJobRegistry } from '@/stores/jobRegistry'
 import { useLiveFeed } from '@/stores/liveFeed'
 import { useApiConfig, useSession } from '@/stores/session'
 
 const SEARCH_PAGE = 20
+
+/** Polling for a preparing profile begins again; the profiles are read again right after. */
+function restartPolling(client: QueryClient, key: string): void {
+  restartProfilePolling(client, client.getQueryState(['profiles', key])?.dataUpdateCount ?? 0)
+}
 
 function fingerprint(text: string | null): string {
   if (!text) return 'anon'
@@ -80,13 +86,14 @@ function useRefreshMatchesOnStatusChange(profiles: readonly Profile[] | undefine
 export function useProfiles() {
   const { source, key } = useDataSource()
   const guest = useIsGuest()
+  const client = useQueryClient()
   // Guests browse public pages and the live feed mounts outside every guard: no profiles without a credential.
   const query = useQuery({
     queryKey: ['profiles', key],
     queryFn: ({ signal }) => source.listProfiles(signal),
     enabled: !guest,
-    // Scoring the jobs we already have runs in the background: read again until it is done.
-    refetchInterval: (current) => profilesRefetchInterval(current.state.data),
+    // Scoring the jobs we already have runs in the background: read again, ever less often, until it is done or ten minutes have passed.
+    refetchInterval: (current) => profilesRefetchInterval(current.state.data, client, current.state.dataUpdateCount),
   })
   useRefreshMatchesOnStatusChange(query.data)
   return query
@@ -309,8 +316,22 @@ export function useSaveProfile() {
       id == null ? source.createProfile(profile) : source.replaceProfile(id, profile),
     onSuccess: (saved) => {
       setActive(saved.id)
+      restartPolling(client, key)
       void client.invalidateQueries({ queryKey: ['profiles', key] })
       void client.invalidateQueries({ queryKey: ['matches', key] })
+    },
+  })
+}
+
+/** Asks for the matching of a profile to be queued again (the Retry of a delayed profile) and reads the profiles from the start. */
+export function useRetryMatching() {
+  const { source, key } = useDataSource()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => source.retryProfileMatching(id),
+    onSuccess: () => {
+      restartPolling(client, key)
+      void client.invalidateQueries({ queryKey: ['profiles', key] })
     },
   })
 }

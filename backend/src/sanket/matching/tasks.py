@@ -32,7 +32,9 @@ from sanket.feed.notifier import notifier_from_settings
 from sanket.matching.config import MatchConfig, config_from_settings
 from sanket.matching.notify import MatchNotifier, NoopNotifier
 from sanket.matching.service import match_job, match_profile
+from sanket.models import EmbeddingStatus
 from sanket.profiles.embedding import EmbedOutcome, embed_profile
+from sanket.profiles.store import mark_embedding
 from sanket.queue.base import Handler, PermanentTaskError, TaskContext, TaskQueue, TaskRegistry
 from sanket.queue.tasks import (
     TASK_EMBED_PROFILE,
@@ -47,6 +49,7 @@ from sanket.queue.tasks import (
 logger = logging.getLogger(__name__)
 
 MAX_REPORTED_ERRORS = 3
+NOT_CONFIGURED = "no embedding provider is configured"
 
 PayloadT = TypeVar("PayloadT", bound=BaseModel)
 
@@ -74,8 +77,17 @@ def _validated(model: type[PayloadT], payload: Mapping[str, Any]) -> PayloadT:
         raise PermanentTaskError(f"invalid {model.__name__}: {'; '.join(problems)}") from error
 
 
+def _record_unconfigured(deps: MatchTaskDeps, payload: EmbedProfilePayload) -> None:
+    """Mark the profile's embedding failed, so it shows as delayed and not as preparing."""
+    with deps.db_engine.begin() as conn:
+        mark_embedding(
+            conn, payload.profile_id, payload.content_hash, EmbeddingStatus.FAILED, NOT_CONFIGURED
+        )
+
+
 def _embed(deps: MatchTaskDeps, payload: EmbedProfilePayload, context: TaskContext) -> None:
     if deps.embedder is None:
+        _record_unconfigured(deps, payload)
         raise PermanentTaskError("cannot embed a profile: GEMINI_API_KEY is not set")
     try:
         result = embed_profile(

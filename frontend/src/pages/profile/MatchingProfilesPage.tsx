@@ -1,8 +1,9 @@
-import { CircleCheck, CircleDashed, CircleX, Info, Plus, Save, Trash, X } from 'lucide-react'
+import { CircleCheck, CircleDashed, CircleX, Clock, Info, Plus, Save, Trash, X } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError, errorMessage } from '@/api/client'
 import type { EmploymentType, MatchingDraft, Profile, ProfileWrite, Seniority, WorkMode } from '@/api/types'
+import { RetryMatching } from '@/components/match/RetryMatching'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field, Input, SwitchRow, TagInput, Textarea, ToggleChips } from '@/components/ui/Field'
@@ -10,7 +11,7 @@ import { FilterMenu } from '@/components/ui/FilterMenu'
 import { Card, Skeleton } from '@/components/ui/primitives'
 import { ErrorState } from '@/components/ui/States'
 import { useCareer } from '@/hooks/career'
-import { LIMITED_NOTE, PREPARING_NOTE } from '@/features/match/status'
+import { DELAYED_NOTE, isDelayed, LIMITED_NOTE, PREPARING_NOTE } from '@/features/match/status'
 import { useActiveProfile, useDeleteProfile, useMe, useSaveProfile } from '@/hooks/data'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
@@ -124,6 +125,8 @@ function keepsOwnBadge(profile: Profile): boolean {
 }
 
 function statusOf(profile: Profile): StatusView {
+  // Matching that has not happened and will not without help says so, and not "Preparation failed: retrying".
+  if (isDelayed(profile)) return { icon: <Clock className="size-4" />, text: 'Matching delayed', className: PENDING_STYLE, notes: [DELAYED_NOTE] }
   const { note, ...embedding } = embeddingStatusOf(profile)
   const notes = [note, profile.matching_status === 'preparing' ? PREPARING_NOTE : undefined, profile.matching_status === 'limited' ? LIMITED_NOTE : undefined]
   const preparing = profile.matching_status === 'preparing' && !keepsOwnBadge(profile)
@@ -313,6 +316,7 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
           <span className={cn('inline-flex h-7 items-center gap-1.5 rounded-full border px-3 font-medium', status.className)}>{status.icon}{status.text}</span>
           <span className="text-subtle">Updated {relativeTime(editing.updated_at)}</span>
           {status.notes.map((note) => <p key={note} className="basis-full text-[13px] text-muted">{note}</p>)}
+          {isDelayed(editing) ? <RetryMatching profileId={editing.id} /> : null}
         </div>
       ) : null}
       {topMessage ? <p role="alert" className="mb-5 rounded-xl border border-danger/30 bg-danger/[0.07] px-4 py-3 text-[13.5px] text-danger">{topMessage}</p> : null}

@@ -178,14 +178,20 @@ export interface ProfileWrite extends ProfileCriteria {
  * Where scoring the jobs we already have stands for the profile's current criteria.
  * "preparing": not scored yet (a background task is running). "limited": scored on skills and
  * keywords only because the embedding service is unavailable; it refines on its own. "ready": scored with the embedding too.
+ * "delayed": not scored, and the embedding failed even after retries; the owner can ask for another attempt.
  */
-export type MatchingStatus = 'preparing' | 'limited' | 'ready'
+export type MatchingStatus = 'preparing' | 'limited' | 'ready' | 'delayed'
+
+/** Why matching is delayed: the embedding provider's quota is used up, or another failure. */
+export type MatchingDelayReason = 'embedding_quota' | 'embedding_error'
 
 export interface Profile extends ProfileWrite {
   id: number
   embedding_status: EmbeddingStatus
   embedding_note?: EmbeddingNote | null
   matching_status: MatchingStatus
+  /** Set only while matching_status is "delayed". */
+  matching_delay_reason?: MatchingDelayReason | null
   created_at: string
   updated_at: string
 }

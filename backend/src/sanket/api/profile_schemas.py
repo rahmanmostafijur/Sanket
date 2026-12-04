@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sanket.api.schemas import ExtractedOut, SourceOut, extracted_from
 from sanket.extraction.schema import EmploymentType, Seniority, WorkMode
 from sanket.matching.matches import MatchItem, MatchPage
+from sanket.models import EmbeddingStatus
 from sanket.profiles import criteria as limits
 from sanket.profiles.store import ProfileRow
 from sanket.search.attribution import source_info
@@ -21,8 +22,12 @@ EmbeddingStatusName = Literal["pending", "ready", "failed"]
 EmbeddingNote = Literal["quota", "error"]
 # Where the matching of a profile stands: `preparing` until the jobs we already have have been
 # scored, `limited` when that was done on skills and keywords alone because the embedding is
-# not available (yet), `ready` when it used the embedding too.
-MatchingStatusName = Literal["preparing", "limited", "ready"]
+# not available (yet), `ready` when it used the embedding too, `delayed` when it has not been
+# done and the embedding failed for good after the retries (see `MatchingDelayReason`).
+MatchingStatusName = Literal["preparing", "limited", "ready", "delayed"]
+# Why matching is delayed, as a code a client can switch on: the embedding provider's quota is
+# used up, or the embedding failed in another way.
+MatchingDelayReason = Literal["embedding_quota", "embedding_error"]
 _QUOTA_MARKERS = ("429", "resource_exhausted", "quota", "rate limit")
 MAX_MATCH_PAGE = 100
 DEFAULT_MATCH_PAGE = 50
@@ -38,10 +43,18 @@ def embedding_note_of(status: str, error: str | None) -> EmbeddingNote | None:
 
 def matching_status_of(row: ProfileRow) -> MatchingStatusName:
     if row.matched_content_hash != row.content_hash:
-        return "preparing"
+        return "delayed" if row.embedding_status == EmbeddingStatus.FAILED else "preparing"
     if row.matched_with_embeddings or not row.active:
         return "ready"
     return "preparing" if row.embedding_status == "ready" else "limited"
+
+
+def matching_delay_reason_of(row: ProfileRow) -> MatchingDelayReason | None:
+    """Set only while the matching is `delayed`."""
+    if matching_status_of(row) != "delayed":
+        return None
+    note = embedding_note_of(row.embedding_status, row.embedding_error)
+    return "embedding_quota" if note == "quota" else "embedding_error"
 
 
 class ProfileOut(BaseModel):
@@ -73,8 +86,12 @@ class ProfileOut(BaseModel):
     matching_status: MatchingStatusName = Field(
         description="`preparing` until the jobs we already have have been scored for the "
         "current criteria, `limited` when they were scored on skills and keywords alone "
-        "because the embedding is not available (it is refined once it is), `ready` "
-        "otherwise."
+        "because the embedding is not available (it is refined once it is), `delayed` when "
+        "it has not been done and the embedding failed even after retries (`POST "
+        "/profiles/{id}/retry-matching` queues it again), `ready` otherwise."
+    )
+    matching_delay_reason: MatchingDelayReason | None = Field(
+        default=None, description="Why the matching is `delayed`; null in every other state."
     )
     created_at: datetime
     updated_at: datetime
@@ -100,6 +117,7 @@ class ProfileOut(BaseModel):
             embedding_status=row.embedding_status,  # type: ignore[arg-type]
             embedding_note=embedding_note_of(row.embedding_status, row.embedding_error),
             matching_status=matching_status_of(row),
+            matching_delay_reason=matching_delay_reason_of(row),
             created_at=row.created_at,
             updated_at=row.updated_at,
         )

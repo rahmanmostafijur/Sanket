@@ -32,6 +32,22 @@ def _not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "profile not found")
 
 
+def _limit_by_owner(context: ApiContext, owner: str) -> None:
+    limiter = context.auth_limiter
+    if limiter is None:
+        return
+    limits = context.rate_limits
+    decision = limiter.hit(
+        f"retry-matching:owner:{owner}", limits.retry_matching_requests, limits.window_seconds
+    )
+    if not decision.allowed:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "too many requests, retry later",
+            headers={"Retry-After": str(decision.retry_after)},
+        )
+
+
 @router.post(
     "",
     response_model=ProfileOut,
@@ -138,6 +154,31 @@ def delete_profile(profile_id: int, context: Context, owner: Owner) -> Response:
     except service.ProfileNotFoundError:
         raise _not_found() from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{profile_id}/retry-matching",
+    response_model=ProfileOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Queue the matching of a profile again",
+    description=(
+        "For a profile whose matching is `delayed` (or stuck): queues its embedding and its "
+        "matching again. Only the owner can do it (404 for anyone else) and it is limited per "
+        "owner (429). 503 when nothing can be queued right now."
+    ),
+    responses={429: {"description": "Too many requests."}, 503: {"description": "No queue."}},
+)
+def retry_profile_matching(profile_id: int, context: Context, owner: Owner) -> ProfileOut:
+    _limit_by_owner(context, owner)
+    try:
+        row = service.retry_matching(
+            owner, profile_id, queue=context.task_queue, db_engine=context.db_engine
+        )
+    except service.ProfileNotFoundError:
+        raise _not_found() from None
+    except service.MatchingUnavailableError as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from None
+    return ProfileOut.from_row(row)
 
 
 @router.get(

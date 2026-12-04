@@ -145,6 +145,11 @@ export function deleteProfile(config: ApiConfig, id: number): Promise<void> {
   return apiRequest(config, `/profiles/${id}`, { method: 'DELETE' })
 }
 
+/** Queues the embedding and the matching of the owner's profile again; answers with the profile. */
+export function retryProfileMatching(config: ApiConfig, id: number): Promise<Profile> {
+  return apiRequest(config, `/profiles/${id}/retry-matching`, { method: 'POST' })
+}
+
 export function listMatches(
   config: ApiConfig,
   profileId: number,

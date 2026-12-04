@@ -13,9 +13,10 @@ ones), and for a profile without required skills the jobs nearest to its embeddi
 The profile's active matches are scored again too, so a changed profile also withdraws what it
 no longer wants. All are scored exactly and only the best `MATCH_MAX_JOBS_PER_PROFILE` (by
 required-skill coverage, then score) stay matched. Without a usable profile embedding (not
-ready, for example while the provider's quota is used up) a profile that has skills is still
-matched, on skills and keywords alone, and is matched again once its embedding is ready; one
-with no skills is skipped until then. A profile that is switched off withdraws everything.
+ready, for example while the provider's quota is used up) a profile is still matched, on its
+skills, or when it has none on its desired titles, and is matched again once its embedding is
+ready; a profile that names neither matches nothing until then, and is not left "preparing".
+A profile that is switched off withdraws everything.
 
 Both are safe to repeat (see `sanket.matching.persist`). New matches are announced to the
 notifier after the transaction has committed; a notifier failure is logged and changes nothing.
@@ -43,6 +44,7 @@ from sanket.matching.loaders import (
     load_profile_views,
     nearest_profiles,
     skill_candidates,
+    title_candidates,
 )
 from sanket.matching.notify import MatchNotifier, MatchRecord, NoopNotifier
 from sanket.matching.persist import (
@@ -69,7 +71,6 @@ logger = logging.getLogger(__name__)
 
 SKIP_NO_EMBEDDING = "no_embedding"
 SKIP_MISSING = "missing"
-SKIP_NOT_READY = "not_ready"
 
 
 @dataclass(frozen=True)
@@ -251,6 +252,11 @@ def _candidate_job_ids(
     terms = view.required_skills or view.preferred_skills
     if terms:
         ids |= set(skill_candidates(terms, cutoff, cfg.max_skill_candidates, db_engine))
+    elif vector is None:
+        # No skills and no embedding to go by: the roles the profile asks for are all there is.
+        ids |= set(
+            title_candidates(view.desired_titles, cutoff, cfg.max_skill_candidates, db_engine)
+        )
     if vector is not None and not view.required_skills:
         found = vector_candidates(
             vector.embedding,
@@ -292,8 +298,6 @@ def match_profile(
         return MatchSummary(withdrawn=withdrawn)
     view = ProfileView.from_row(row)
     vector = _usable_vector(row, cfg, db_engine)
-    if vector is None and not (view.required_skills or view.preferred_skills):
-        return MatchSummary(skipped=SKIP_NOT_READY)
     cutoff = (now or datetime.now(UTC)) - timedelta(days=cfg.recent_job_days)
     held = _active_match_job_ids(db_engine, profile_id)
     job_ids = sorted(_candidate_job_ids(view, vector, cfg, cutoff, db_engine) | set(held))
