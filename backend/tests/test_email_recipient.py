@@ -22,6 +22,8 @@ REFUSED = [
     '"a b"@example.com',
     "ada@example.com\nBcc: victim@example.com",
     "ada@example.com,victim@gmail.com",
+    "=?utf-8?q?a=2Cvictim?=@example.com",
+    "o'brien@example.com",
 ]
 
 

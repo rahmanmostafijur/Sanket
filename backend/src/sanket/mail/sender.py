@@ -11,6 +11,8 @@ logged without the message and never raised to the caller's caller: the user was
 answered.
 """
 
+import email
+import email.policy
 import logging
 import smtplib
 import ssl
@@ -49,6 +51,11 @@ class SmtpServer:
     password: str | None = None
 
 
+def _reply_to_of(message: MailMessage) -> str | None:
+    """The Reply-To the message gets: the given one when it is a valid address, else none."""
+    return message.reply_to if message.reply_to and is_valid_email(message.reply_to) else None
+
+
 def _mime(message: MailMessage, sender: str) -> EmailMessage:
     """The message, built only through the EmailMessage API: it refuses a header value that
     holds a line break, so nothing in a subject or an address can add a header."""
@@ -56,12 +63,40 @@ def _mime(message: MailMessage, sender: str) -> EmailMessage:
     mime["From"] = sender
     mime["To"] = message.to
     mime["Subject"] = message.subject
-    if message.reply_to and is_valid_email(message.reply_to):
-        mime["Reply-To"] = message.reply_to
+    reply_to = _reply_to_of(message)
+    if reply_to is not None:
+        mime["Reply-To"] = reply_to
     elif message.reply_to:
         logger.warning("An email was sent without Reply-To: the address is not valid")
     mime.set_content(message.body)
     return mime
+
+
+def _header_names_only(parsed: EmailMessage, name: str, address: str) -> bool:
+    """The header, as the receiving side will read it, holds one address and it is `address`:
+    no second address, no group, no display name."""
+    values = parsed.get_all(name)
+    if values is None or len(values) != 1:
+        return False
+    header = parsed[name]
+    return (
+        len(header.groups) == 1
+        and [a.addr_spec for a in header.addresses] == [address]
+        and not header.addresses[0].display_name
+    )
+
+
+def names_only_the_recipient(mime: EmailMessage, message: MailMessage) -> bool:
+    """Read the built message back the way a mail server and a mail client do, and say whether
+    To (and Reply-To) name exactly the validated address. Whatever got through the address rules,
+    a header that reads as anything else is not sent."""
+    parsed = email.message_from_bytes(mime.as_bytes(), policy=email.policy.default)
+    reply_to = _reply_to_of(message)
+    if not _header_names_only(parsed, "To", message.to):
+        return False
+    if reply_to is None:
+        return parsed.get_all("Reply-To") is None
+    return _header_names_only(parsed, "Reply-To", reply_to)
 
 
 class SmtpMailer:
@@ -80,6 +115,11 @@ class SmtpMailer:
             return
         try:
             mime = _mime(message, server.sender)
+            if not names_only_the_recipient(mime, message):
+                logger.warning(
+                    "An email was not sent: its address headers name more than the recipient"
+                )
+                return
             with self._connect() as connection:
                 if server.user is not None:
                     connection.login(server.user, server.password or "")

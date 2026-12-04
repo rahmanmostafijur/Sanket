@@ -16,7 +16,19 @@ BAD_RECIPIENTS = [
     "a\r\nb@example.com",
     "a@example.com,victim@gmail.com",
     "Ada <ada@example.com>",
+    "=?utf-8?q?a=2Cvictim?=@example.com",
+    "=?utf-8?q?a=3Cvictim=40gmail.com=3E?=@example.com",
     "",
+]
+# Addresses the first line of defence would let through if it were wrong: what the header
+# reads back as is checked once more, on the built message.
+SNEAKY = [
+    "x,victim@gmail.com",
+    "a;b@example.com",
+    "=?utf-8?q?a=2Cvictim?=@example.com",
+    "=?utf-8?q?a=3Cvictim=40gmail.com=3E?=@example.com",
+    "Ada <victim@example.com>",
+    "a@example.com, b@example.com",
 ]
 
 
@@ -90,3 +102,47 @@ def test_a_line_break_in_the_subject_cannot_add_a_header(fake_smtp: type[_FakeSm
     _mailer().send(MailMessage(to="ada@example.com", subject="Hi\nBcc: x@y.com", body="Body"))
 
     assert all(not instance.sent for instance in fake_smtp.instances)
+
+
+def test_a_plus_tagged_address_is_sent_to_exactly_that_address(fake_smtp: type[_FakeSmtp]) -> None:
+    _mailer().send(MailMessage(to="ada+tag@example.com", subject="Hi", body="Body"))
+
+    [(message, kwargs)] = fake_smtp.instances[0].sent
+    assert kwargs["to_addrs"] == ["ada+tag@example.com"]
+    assert message.get_all("To") == ["ada+tag@example.com"]
+
+
+@pytest.mark.parametrize("recipient", SNEAKY)
+def test_the_built_message_is_read_back_and_not_sent_when_to_names_more_than_the_recipient(
+    fake_smtp: type[_FakeSmtp], monkeypatch: pytest.MonkeyPatch, recipient: str
+) -> None:
+    monkeypatch.setattr(sender, "is_valid_email", lambda value: True)
+
+    _mailer().send(MailMessage(to=recipient, subject="Hi", body="Body"))
+
+    assert fake_smtp.instances == []
+
+
+@pytest.mark.parametrize("reply_to", SNEAKY)
+def test_a_reply_to_that_reads_as_more_than_one_address_stops_the_message(
+    fake_smtp: type[_FakeSmtp], monkeypatch: pytest.MonkeyPatch, reply_to: str
+) -> None:
+    monkeypatch.setattr(sender, "is_valid_email", lambda value: True)
+
+    _mailer().send(MailMessage(to="owner@example.com", subject="Hi", body="B", reply_to=reply_to))
+
+    assert fake_smtp.instances == []
+
+
+def test_a_message_whose_headers_read_back_as_the_one_address_is_sent(
+    fake_smtp: type[_FakeSmtp],
+) -> None:
+    message = MailMessage(
+        to="owner@example.com", subject="Hi", body="B", reply_to="a+b@example.com"
+    )
+
+    _mailer().send(message)
+
+    [(sent, kwargs)] = fake_smtp.instances[0].sent
+    assert kwargs["to_addrs"] == ["owner@example.com"]
+    assert sender.names_only_the_recipient(sent, message)

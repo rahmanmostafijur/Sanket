@@ -15,12 +15,14 @@ MIN_PASSWORD_LENGTH = 12
 # oversized input cannot be used to burn CPU.
 MAX_PASSWORD_LENGTH = 128
 
-# What may not appear anywhere in an address: a second "@" and the characters that make a mail
-# header read one address as several or as a display name (, ; : < > ( ) [ ] " \). Without them
-# "x,victim@example.com" would send an account's mail to a stranger. Whitespace and control
-# characters (CR and LF among them) are refused separately, by Unicode category.
-_FORBIDDEN = r"@,;:<>()\[\]\"\\"
-_LOCAL = re.compile(rf"[^{_FORBIDDEN}]+")
+# The local part: ASCII letters, digits and . _ % + - only, dots between characters (not first,
+# last or doubled). Everything a mail header reads as more than one address or as a display name
+# (, ; : < > ( ) [ ] " \ and a second "@"), an encoded word (=?...?=) and every non-ASCII or
+# invisible character is outside it, so "x,victim@example.com" cannot send an account's mail to a
+# stranger. Whitespace and control characters (CR and LF among them) are also refused first, by
+# Unicode category, whatever else changes here.
+_LOCAL_CHARS = "A-Za-z0-9_%+-"
+_LOCAL = re.compile(f"[{_LOCAL_CHARS}]+(?:[.][{_LOCAL_CHARS}]+)*")
 # A domain label: letters, digits and hyphens, not starting or ending with a hyphen.
 _LABEL = re.compile(r"[^\W_](?:(?:[^\W_]|-)*[^\W_])?")
 

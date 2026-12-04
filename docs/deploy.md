@@ -165,6 +165,12 @@ log instead of sent:
 | `RATE_LIMIT_CONTACT_PER_HOUR` | `5` | contact messages per client address |
 | `RATE_LIMIT_RETRY_MATCHING_REQUESTS` | `5` | `POST /profiles/{id}/retry-matching` per signed-in owner and `RATE_LIMIT_WINDOW_SECONDS`; applies even with `RATE_LIMIT_ENABLED=false` |
 
+Every address that sign-up, forgot-password or the contact form accepts must be one plain
+address: the part before the `@` uses ASCII letters, digits and `. _ % + -` only (no leading,
+trailing or doubled dot), and the domain must look like a domain. The mail sender checks the
+recipient again, and reads the built `To` and `Reply-To` headers back, before it sends: a
+message whose headers name anything but the one validated address is dropped and logged.
+
 **Limits and probes**
 
 | Variable | Default | Meaning |
