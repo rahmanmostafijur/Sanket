@@ -2,9 +2,11 @@
 
 A reset token is 32 random bytes from `secrets` (256 bits, URL-safe text). Only its SHA-256 is
 stored, so neither a database copy nor a log of the table can reset a password. A token
-expires, works once, and issuing a new one for the account ends the older ones. Using it sets
-the new password, stamps `password_changed_at` (which makes every token issued earlier invalid:
-see `sanket.api.deps`) and ends every other pending token of the account.
+expires, works once, and issuing a new one for the account removes the older ones. Using it
+sets the new password, stamps `password_changed_at` (which makes every token issued earlier
+invalid: see `sanket.api.deps`) and deletes the token row, with every other token of the
+account. Expired rows of every account are deleted on each reset request, so the table holds
+only links that can still work.
 
 An unknown, expired or used token is one error, `InvalidResetTokenError`, so a caller cannot
 tell which it was.
@@ -17,7 +19,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Engine, Update, delete, insert, select, update
+from sqlalchemy import Connection, Delete, Engine, delete, insert, select, update
 
 from sanket.accounts.passwords import hash_password, verify_password
 from sanket.accounts.service import Account, InvalidCredentialsError
@@ -26,8 +28,6 @@ from sanket.models import PasswordResetToken, User
 logger = logging.getLogger(__name__)
 
 TOKEN_BYTES = 32
-# Spent and expired tokens are kept this long, then deleted when the next one is issued.
-KEEP_USED_FOR = timedelta(days=1)
 
 
 class InvalidResetTokenError(Exception):
@@ -48,32 +48,31 @@ def _now(now: datetime | None) -> datetime:
     return now or datetime.now(UTC)
 
 
-def _end_pending(user_id: uuid.UUID, moment: datetime) -> Update:
-    return (
-        update(PasswordResetToken)
-        .where(PasswordResetToken.user_id == user_id, PasswordResetToken.used_at.is_(None))
-        .values(used_at=moment)
-    )
+def _delete_tokens(user_id: uuid.UUID) -> Delete:
+    """Every reset token of the account: the one that was used and the others."""
+    return delete(PasswordResetToken).where(PasswordResetToken.user_id == user_id)
+
+
+def purge_expired(conn: Connection, moment: datetime) -> int:
+    """Delete the tokens of every account that have expired; returns how many."""
+    result = conn.execute(delete(PasswordResetToken).where(PasswordResetToken.expires_at < moment))
+    return result.rowcount
 
 
 def issue_reset(
     email: str, ttl_minutes: int, db_engine: Engine, now: datetime | None = None
 ) -> IssuedReset | None:
     """A new token for the account with this email, or None when there is none. The older
-    pending tokens of the account stop working."""
+    tokens of the account are deleted. Expired tokens of every account are deleted first, also
+    when the email has no account, so a request costs about the same either way."""
     moment = _now(now)
     token = secrets.token_urlsafe(TOKEN_BYTES)
     with db_engine.begin() as conn:
+        purge_expired(conn, moment)
         row = conn.execute(select(User.id, User.email).where(User.email == email)).one_or_none()
         if row is None:
             return None
-        conn.execute(_end_pending(row.id, moment))
-        conn.execute(
-            delete(PasswordResetToken).where(
-                PasswordResetToken.user_id == row.id,
-                PasswordResetToken.expires_at < moment - KEEP_USED_FOR,
-            )
-        )
+        conn.execute(_delete_tokens(row.id))
         conn.execute(
             insert(PasswordResetToken).values(
                 user_id=row.id,
@@ -109,7 +108,7 @@ def reset_password(
             .values(password_hash=new_hash, password_changed_at=moment)
             .returning(User.id, User.email)
         ).one()
-        conn.execute(_end_pending(found.user_id, moment))
+        conn.execute(_delete_tokens(found.user_id))
     logger.info("password reset")
     return Account(user.id, user.email)
 
@@ -137,7 +136,7 @@ def change_password(
             .where(User.id == user_id)
             .values(password_hash=new_hash, password_changed_at=moment)
         )
-        conn.execute(_end_pending(user_id, moment))
+        conn.execute(_delete_tokens(user_id))
     logger.info("password changed")
     return Account(user_id, row.email)
 

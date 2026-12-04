@@ -275,8 +275,10 @@ class ContactMessage(Base):
 
 class PasswordResetToken(Base):
     """A pending password reset. Only the SHA-256 of the token is stored, so a copy of the
-    table cannot be used to reset anyone's password. A token works once (`used_at`), expires at
-    `expires_at`, and creating a new one for the same user ends the older ones."""
+    table cannot be used to reset anyone's password. A token works once and its row is deleted
+    when it is used; it expires at `expires_at` and expired rows are deleted on the next reset
+    request; creating a new one for the same user deletes the older ones. `used_at` is no longer
+    written: it is only set on rows from before tokens were deleted when used."""
 
     __tablename__ = "password_reset_token"
     __table_args__ = (Index("ix_password_reset_token_user_id", "user_id"),)
