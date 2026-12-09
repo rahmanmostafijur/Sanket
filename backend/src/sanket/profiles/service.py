@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import IntegrityError
 
 from sanket.db import engine
@@ -26,6 +26,7 @@ from sanket.profiles.criteria import ProfileWrite, criteria_of
 from sanket.profiles.store import (
     ProfileRow,
     ProfileValues,
+    claim_retry,
     count_profiles,
     delete_profile,
     get_profile,
@@ -150,16 +151,32 @@ def retry_matching(
     queued is a failed embedding shown as pending again: when nothing could be queued the
     profile keeps the state it had. Raises `ProfileNotFoundError` (also for another owner's
     profile) and `MatchingUnavailableError` when nothing could be queued."""
-    profile = get(owner_id, profile_id, db_engine)
-    if queue is None or not _forget_dead_letters(queue, profile):
+    get(owner_id, profile_id, db_engine)  # not found, also for another owner's profile
+    if queue is None:
+        raise MatchingUnavailableError("matching cannot be queued right now")
+    # One retry of a profile at a time. A second call made meanwhile waits for the first and then
+    # answers from what it left: it neither drops the dead letters again (which could delete the
+    # run the first call has just queued) nor queues anything twice.
+    with db_engine.connect() as conn:
+        if claim_retry(conn, profile_id):
+            _queue_again(conn, queue, owner_id, profile_id)
+            conn.commit()
+    return get(owner_id, profile_id, db_engine)
+
+
+def _queue_again(conn: Connection, queue: TaskQueue, owner_id: str, profile_id: int) -> None:
+    profile = get_profile(conn, owner_id, profile_id)
+    if profile is None:
+        raise ProfileNotFoundError(profile_id)
+    if not _forget_dead_letters(queue, profile):
         raise MatchingUnavailableError("matching cannot be queued right now")
     embedding = schedule_embedding(queue, profile)
     matching = schedule_matching(queue, profile)
     if not (embedding or matching):
         raise MatchingUnavailableError("matching cannot be queued right now")
-    with db_engine.begin() as conn:
-        reset_failed_embedding(conn, owner_id, profile_id)
-    return get(owner_id, profile_id, db_engine)
+    # A compare-and-set on the state read above: when a worker has already failed the run just
+    # queued, the profile stays failed instead of being shown as pending with nothing to run.
+    reset_failed_embedding(conn, owner_id, profile_id, seen_updated_at=profile.updated_at)
 
 
 def _forget_dead_letters(queue: TaskQueue, profile: ProfileRow) -> bool:
