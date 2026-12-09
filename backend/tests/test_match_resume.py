@@ -20,7 +20,8 @@ from tests.test_match_cli import NOW, SETTINGS, run
 JOBS = 5
 MATCH_JOB = "sanket.matching.tasks.match_job"  # where the task looks the function up
 MINUTE = timedelta(minutes=1)
-RESUME = ["rematch", "--all-jobs", "--since-days", "1", "--resume", "--apply", "--inline"]
+# What the Ingest workflow runs: no --since-days, so a job is waiting until it has been matched.
+RESUME = ["rematch", "--all-jobs", "--resume", "--apply", "--inline"]
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ingest.yml"
 
 
@@ -120,9 +121,33 @@ def test_only_jobs_embedded_within_since_days_are_waiting(clean_db: Engine) -> N
             .values(updated_at=NOW - timedelta(days=30))
         )
 
-    resume(clean_db, "--budget-seconds", "100")
+    resume(clean_db, "--since-days", "1", "--budget-seconds", "100")
 
     assert set(progress(clean_db)) == {recent}
+
+
+def test_a_backlog_older_than_a_day_is_matched_when_no_window_is_given(
+    clean_db: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    ids = seeded(clean_db, 4)
+    ages = [timedelta(days=40), timedelta(days=9), timedelta(days=3), timedelta(hours=2)]
+    with clean_db.begin() as conn:
+        for job_id, age in zip(ids, ages, strict=True):
+            conn.execute(
+                update(JobEmbedding)
+                .where(JobEmbedding.job_id == job_id)
+                .values(updated_at=NOW - age)
+            )
+
+    # Two runs of two jobs each, as when the budget ends the first one.
+    first = resume(clean_db, "--budget-seconds", "3", "--batch-size", "2")
+    after_first = set(progress(clean_db))
+    second = resume(clean_db, "--budget-seconds", "100")
+
+    assert (first, second) == (0, 0)
+    assert after_first == {ids[3], ids[2]}  # newest first
+    assert set(progress(clean_db)) == set(ids)  # the 40 and the 9 days old ones are not lost
+    assert "pending=2 ran=2 failed=0 left=0" in caplog.text
 
 
 # --- the time budget ---------------------------------------------------------------------------
@@ -327,9 +352,13 @@ def test_the_arguments_of_a_resumable_run_are_parsed() -> None:
     assert (args.resume, args.budget_seconds, args.batch_size) == (True, 300, 10)
 
 
-def test_the_workflow_step_resumes_and_its_timeout_is_longer_than_the_budget() -> None:
+def _match_step() -> str:
     text = WORKFLOW.read_text(encoding="utf-8")
-    step = text[text.index("- name: Match newly indexed jobs") :]
+    return text[text.index("- name: Match newly indexed jobs") :]
+
+
+def test_the_workflow_step_resumes_and_its_timeout_is_longer_than_the_budget() -> None:
+    step = _match_step()
     timeout = re.search(r"timeout-minutes:\s*(\d+)", step)
     budget = re.search(r"MATCH_BUDGET_SECONDS:\s*\"?(\d+)", step)
 
@@ -338,3 +367,26 @@ def test_the_workflow_step_resumes_and_its_timeout_is_longer_than_the_budget() -
     # Room beyond the budget for the job in progress, the last recording and the start.
     assert int(timeout.group(1)) * 60 >= int(budget.group(1)) + 120
     assert int(budget.group(1)) <= Settings.model_fields["match_budget_seconds"].default
+
+
+def test_the_workflow_step_has_no_window_and_no_continue_on_error() -> None:
+    step = _match_step()
+
+    assert "--since-days" not in step
+    assert "continue-on-error" not in step  # a failure or a timeout must show as a red run
+
+
+def test_the_matching_step_comes_after_ingest_extraction_and_indexing() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    order = [
+        text.index("python -m sanket.ingest"),
+        text.index("python -m sanket.extraction.runner"),
+        text.index("python -m sanket.indexing"),
+        text.index("python -m sanket.matching"),
+    ]
+
+    assert order == sorted(order)
+    # Matching is the last step, so a failure there ends the run red and leaves what the
+    # earlier steps wrote in the database; and `!cancelled()` lets it run after an earlier failure.
+    assert text.rstrip().splitlines()[-1].strip().startswith("run: python -m sanket.matching")
+    assert "if: ${{ !cancelled()" in _match_step()
