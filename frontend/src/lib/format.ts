@@ -137,6 +137,36 @@ export function relativeTime(iso: string | null | undefined, now: number = Date.
   return new Date(then).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
+const DAYS_PER_YEAR_BOUND = 366
+
+/** A calendar day (YYYY-MM-DD) as a local date, so it never shifts with the time zone. */
+function calendarDay(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null
+}
+
+/**
+ * What a job's application deadline says: the date, and how far off it is. A job with no deadline
+ * says so plainly. The deadline is only ever what a source stated.
+ */
+export function deadlineValue(deadline: string | null | undefined, now: Date = new Date()): string | null {
+  const day = deadline ? calendarDay(deadline) : null
+  if (!day) return null
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.round((day.getTime() - today.getTime()) / DAY)
+  const date = day.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  if (days < 0) return `${date} (passed)`
+  if (days === 0) return `${date} (today)`
+  if (days === 1) return `${date} (tomorrow)`
+  return days <= DAYS_PER_YEAR_BOUND ? `${date} (in ${days} days)` : date
+}
+
+/** The deadline as a sentence: "Deadline Dec 20, 2026 (in 11 days)", or "No deadline listed". */
+export function deadlineText(deadline: string | null | undefined, now: Date = new Date()): string {
+  const value = deadlineValue(deadline, now)
+  return value ? `Deadline ${value}` : 'No deadline listed'
+}
+
 /** The date a job was posted, or first seen when the source gave none. */
 export function jobDate(job: Pick<Job, 'published_at' | 'first_seen_at'>): string {
   return job.published_at ?? job.first_seen_at

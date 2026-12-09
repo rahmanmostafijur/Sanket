@@ -16,6 +16,7 @@ import type {
   ProfileWrite,
   SavedJobItem,
   SavedJobList,
+  SavedJobUpdate,
   SearchParams,
   SearchResponse,
 } from '@/api/types'
@@ -36,6 +37,8 @@ export interface DataSource {
   getJob: (jobId: number, signal?: AbortSignal) => Promise<JobDetail>
   listSavedJobs: (signal?: AbortSignal) => Promise<SavedJobList>
   saveJob: (jobId: number) => Promise<SavedJobItem>
+  /** Changes the status, date applied or note of a saved job. */
+  updateSavedJob: (jobId: number, changes: SavedJobUpdate) => Promise<SavedJobItem>
   unsaveJob: (jobId: number) => Promise<void>
   listProfiles: (signal?: AbortSignal) => Promise<Profile[]>
   createProfile: (profile: ProfileWrite) => Promise<Profile>
@@ -66,6 +69,7 @@ export function apiSource(config: ApiConfig): DataSource {
     getJob: (jobId, signal) => api.getJob(config, jobId, signal),
     listSavedJobs: (signal) => api.listSavedJobs(config, signal),
     saveJob: (jobId) => api.saveJob(config, jobId),
+    updateSavedJob: (jobId, changes) => api.updateSavedJob(config, jobId, changes),
     unsaveJob: (jobId) => api.unsaveJob(config, jobId),
     listProfiles: (signal) => api.listProfiles(config, signal),
     createProfile: (profile) => api.createProfile(config, profile),

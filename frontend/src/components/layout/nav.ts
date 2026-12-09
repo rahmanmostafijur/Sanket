@@ -1,6 +1,7 @@
 import {
   Bookmark,
   BriefcaseBusiness,
+  ClipboardList,
   Radar,
   Search,
   Settings,
@@ -20,6 +21,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/discover', label: 'Discover Jobs', icon: Search },
   { to: '/live', label: 'Live Matches', icon: Radar, badge: 'live' },
   { to: '/saved', label: 'Saved Jobs', icon: Bookmark },
+  { to: '/applications', label: 'My applications', icon: ClipboardList },
   { to: '/profile', label: 'Profile', icon: UserRound },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]

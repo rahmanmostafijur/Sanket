@@ -1,7 +1,7 @@
 """Request and response models of the search endpoint."""
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -258,6 +258,10 @@ class JobOut(BaseModel):
     published_at: datetime | None
     first_seen_at: datetime
     salary_text: str | None = Field(description="The salary text of the posting, as published.")
+    deadline: date | None = Field(
+        default=None,
+        description="Application deadline a source states, null when none does. Never guessed.",
+    )
     extracted: ExtractedOut | None = Field(
         description="Fields extracted from the posting, null when there is no extraction."
     )
@@ -385,6 +389,7 @@ def job_fields(details: JobDetails) -> dict[str, Any]:
         "published_at": details.published_at,
         "first_seen_at": details.first_seen_at,
         "salary_text": details.salary_text,
+        "deadline": details.deadline,
         "extracted": extracted_from(details.extraction),
     }
 

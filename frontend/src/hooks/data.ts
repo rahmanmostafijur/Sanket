@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError } from '@/api/client'
-import type { CvProposal, Job, JobListParams, Match, Profile, ProfileWrite, SavedJobList, SearchParams } from '@/api/types'
+import type { ApplicationStatus, CvProposal, Job, JobListParams, Match, Profile, ProfileWrite, SavedJobList, SavedJobUpdate, SearchParams } from '@/api/types'
 import { apiSource, type DataSource } from '@/data/source'
 import { rankMatches } from '@/features/match/rank'
 import { hasStoppedPolling, isPreparing, profilesRefetchInterval, restartProfilePolling } from '@/features/match/status'
@@ -224,6 +224,9 @@ export interface SavedEntry {
   /** null when the job was removed after it was saved. */
   job: Job | null
   savedAt: string
+  status: ApplicationStatus
+  appliedOn: string | null
+  note: string | null
 }
 
 function useSavedQuery() {
@@ -248,7 +251,15 @@ export function useSavedJobs(): {
 } {
   const { query } = useSavedQuery()
   const entries = useMemo<SavedEntry[]>(
-    () => (query.data?.items ?? []).map((item) => ({ jobId: item.job_id, job: item.job, savedAt: item.saved_at })),
+    () =>
+      (query.data?.items ?? []).map((item) => ({
+        jobId: item.job_id,
+        job: item.job,
+        savedAt: item.saved_at,
+        status: item.status,
+        appliedOn: item.applied_on,
+        note: item.note,
+      })),
     [query.data],
   )
   return {
@@ -284,7 +295,8 @@ export function useSetSaved() {
       const previous = client.getQueryData<SavedJobList>(queryKey)
       client.setQueryData<SavedJobList>(queryKey, (current) => {
         const rest = (current?.items ?? []).filter((item) => item.job_id !== jobId)
-        return { items: save ? [{ job_id: jobId, saved_at: new Date().toISOString(), job }, ...rest] : rest }
+        const added = { job_id: jobId, saved_at: new Date().toISOString(), status: 'saved' as const, applied_on: null, note: null, job }
+        return { items: save ? [added, ...rest] : rest }
       })
       return { previous }
     },
@@ -292,6 +304,26 @@ export function useSetSaved() {
     onSettled: () => void client.invalidateQueries({ queryKey }),
   })
   return { setSaved: mutation.mutateAsync, isPending: mutation.isPending }
+}
+
+/** Changes the status, date applied or note of a saved job; the list shows it at once and is read again after. */
+export function useUpdateApplication() {
+  const { source, queryKey } = useSavedQuery()
+  const client = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: ({ jobId, changes }: { jobId: number; changes: SavedJobUpdate }) => source.updateSavedJob(jobId, changes),
+    onMutate: async ({ jobId, changes }) => {
+      await client.cancelQueries({ queryKey })
+      const previous = client.getQueryData<SavedJobList>(queryKey)
+      client.setQueryData<SavedJobList>(queryKey, (current) =>
+        current ? { items: current.items.map((item) => (item.job_id === jobId ? { ...item, ...changes } : item)) } : current,
+      )
+      return { previous }
+    },
+    onError: (_error, _input, context) => client.setQueryData(queryKey, context?.previous),
+    onSettled: () => void client.invalidateQueries({ queryKey }),
+  })
+  return { update: mutation.mutateAsync, isPending: mutation.isPending }
 }
 
 /** Removes every saved job. */

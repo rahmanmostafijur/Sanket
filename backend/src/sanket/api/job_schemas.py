@@ -1,16 +1,21 @@
 """Request and response models of the job list, job detail and saved-job endpoints."""
 
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from sanket.api.schemas import DEFAULT_LIMIT, MAX_LIMIT, FilterParams, JobOut, job_fields
+from sanket.saved_jobs import MAX_NOTE_LENGTH, Bookmark
 from sanket.search.attribution import source_info
 from sanket.search.browse import BrowseSort, JobView, PostingRef
 from sanket.search.details import JobDetails
 
 # Browsing is not capped by a candidate list, but an offset this deep is never a person paging.
 MAX_BROWSE_OFFSET = 10_000
+
+# The values of `sanket.saved_jobs.STATUSES`, spelled out so the schema documents them.
+ApplicationStatus = Literal["saved", "applied", "interviewing", "offer", "rejected"]
 
 
 class JobListParams(FilterParams):
@@ -47,7 +52,33 @@ class JobDetailOut(JobOut):
 class SavedJobOut(BaseModel):
     job_id: int
     saved_at: datetime
+    status: ApplicationStatus = Field(description="Where the application stands.")
+    applied_on: date | None = Field(description="The day the application was sent, if given.")
+    note: str | None = Field(description="The owner's private note.")
     job: JobOut | None = Field(description="Null when the job is no longer listed.")
+
+
+class SavedJobUpdate(BaseModel):
+    """Changes to a bookmark's tracking. Only the fields sent are changed; `null` clears the
+    date applied or the note."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: ApplicationStatus | None = None
+    applied_on: date | None = None
+    note: str | None = Field(default=None, max_length=MAX_NOTE_LENGTH)
+
+    @field_validator("status")
+    @classmethod
+    def _status_is_not_cleared(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("status cannot be cleared")
+        return value
+
+    @field_validator("note")
+    @classmethod
+    def _blank_note_is_cleared(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
 
 
 class SavedJobList(BaseModel):
@@ -73,6 +104,13 @@ def detail_out(view: JobView) -> JobDetailOut:
     )
 
 
-def saved_out(job_id: int, saved_at: datetime, details: JobDetails | None) -> SavedJobOut:
+def saved_out(mark: Bookmark, details: JobDetails | None) -> SavedJobOut:
     job = JobOut(**job_fields(details)) if details is not None else None
-    return SavedJobOut(job_id=job_id, saved_at=saved_at, job=job)
+    return SavedJobOut(
+        job_id=mark.job_id,
+        saved_at=mark.saved_at,
+        status=mark.status,  # type: ignore[arg-type]
+        applied_on=mark.applied_on,
+        note=mark.note,
+        job=job,
+    )

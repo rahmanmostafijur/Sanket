@@ -17,6 +17,7 @@ const DiscoverPage = lazy(() => import('@/pages/discover/DiscoverPage'))
 const JobDetailPage = lazy(() => import('@/pages/job/JobDetailPage'))
 const LiveMatchesPage = lazy(() => import('@/pages/live/LiveMatchesPage'))
 const SavedJobsPage = lazy(() => import('@/pages/saved/SavedJobsPage'))
+const ApplicationsPage = lazy(() => import('@/pages/applications/ApplicationsPage'))
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 const SignInPage = lazy(() => import('@/pages/signin/SignInPage'))
@@ -100,6 +101,7 @@ const router = createBrowserRouter([
       { path: 'jobs/:jobId', element: <JobDetailPage /> },
       { path: 'live', element: guarded(<LiveMatchesPage />) },
       { path: 'saved', element: guarded(<SavedJobsPage />) },
+      { path: 'applications', element: guarded(<ApplicationsPage />) },
       profileRoute(guarded),
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },

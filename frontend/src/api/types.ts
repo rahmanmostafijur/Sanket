@@ -57,6 +57,8 @@ export interface Job {
   published_at: string | null
   first_seen_at: string
   salary_text: string | null
+  /** The application deadline (YYYY-MM-DD) a source states. null when none does. */
+  deadline?: string | null
   extracted: Extracted | null
 }
 
@@ -138,11 +140,26 @@ export interface JobDetail extends Job {
   postings: JobPosting[]
 }
 
+/** Where an application stands. A saved job nobody has acted on is 'saved'. */
+export type ApplicationStatus = 'saved' | 'applied' | 'interviewing' | 'offer' | 'rejected'
+
 export interface SavedJobItem {
   job_id: number
   saved_at: string
+  status: ApplicationStatus
+  /** The day the application was sent (YYYY-MM-DD), if given. */
+  applied_on: string | null
+  /** The owner's private note. */
+  note: string | null
   /** null when the job was removed after it was saved. */
   job: Job | null
+}
+
+/** What may change on a saved job. Only the fields sent change; null clears the date or the note. */
+export interface SavedJobUpdate {
+  status?: ApplicationStatus
+  applied_on?: string | null
+  note?: string | null
 }
 
 export interface SavedJobList {

@@ -18,6 +18,7 @@ import type {
   ProfileWrite,
   SavedJobItem,
   SavedJobList,
+  SavedJobUpdate,
   SearchParams,
   SearchResponse,
   StreamToken,
@@ -121,6 +122,11 @@ export function listSavedJobs(config: ApiConfig, signal?: AbortSignal): Promise<
 /** Idempotent: saving a job that is already saved returns the existing entry. */
 export function saveJob(config: ApiConfig, jobId: number): Promise<SavedJobItem> {
   return apiRequest(config, `/saved-jobs/${jobId}`, { method: 'PUT' })
+}
+
+/** Sets the status, date applied or note of a saved job. A job that is not saved is a 404. */
+export function updateSavedJob(config: ApiConfig, jobId: number, changes: SavedJobUpdate): Promise<SavedJobItem> {
+  return apiRequest(config, `/saved-jobs/${jobId}`, { method: 'PATCH', body: changes })
 }
 
 /** Idempotent: removing a job that is not saved succeeds. */

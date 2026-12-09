@@ -3,7 +3,7 @@ extraction. Loaded only for the jobs on the page being returned."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import Engine, distinct, func, select, true
@@ -30,6 +30,9 @@ class JobDetails:
     sources: tuple[str, ...]
     # The newest successful extraction of the representative posting, or None.
     extraction: dict[str, Any] | None
+    # The earliest application deadline any listing of the job states, or None when no source
+    # gives one (most do not). Never worked out from the description.
+    deadline: date | None
 
 
 def load_details(job_ids: Sequence[int], db_engine: Engine = engine) -> dict[int, JobDetails]:
@@ -43,6 +46,7 @@ def load_details(job_ids: Sequence[int], db_engine: Engine = engine) -> dict[int
         .where(member.job_id == Job.id)
         .scalar_subquery()
     )
+    deadline = select(func.min(member.deadline)).where(member.job_id == Job.id).scalar_subquery()
     stmt = (
         select(
             Job.id,
@@ -56,6 +60,7 @@ def load_details(job_ids: Sequence[int], db_engine: Engine = engine) -> dict[int
             Posting.salary_text,
             listed_on,
             extraction.c.data,
+            deadline,
         )
         .select_from(Job)
         .outerjoin(Posting, Posting.id == Job.representative_posting_id)
@@ -81,4 +86,5 @@ def _details(row: Any) -> JobDetails:
         salary_text=row[8],
         sources=sources,
         extraction=row[10],
+        deadline=row[11],
     )

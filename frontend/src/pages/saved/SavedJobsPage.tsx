@@ -14,7 +14,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States'
 import { activeFilterCount, EMPTY_FILTERS, matchesFilters, type JobFilters } from '@/features/jobs/filters'
 import { compareOptionalMatches } from '@/features/match/rank'
 import { useActiveProfile, useClearSaved, useMatchIndex, useSavedJobs, useSetSaved, type SavedEntry } from '@/hooks/data'
-import { jobDate, monthlyUsd, relativeTime } from '@/lib/format'
+import { deadlineText, jobDate, monthlyUsd, relativeTime } from '@/lib/format'
 import { toast } from '@/stores/toasts'
 
 type ListedEntry = SavedEntry & { job: Job }
@@ -111,7 +111,7 @@ export default function SavedJobsPage() {
               {shown.map((entry, index) => (
                 <div key={entry.jobId}>
                   <JobCard job={entry.job} match={matchOf(entry.jobId)} index={index} />
-                  <p className="mt-1.5 pl-1 text-caption text-subtle">Saved {relativeTime(entry.savedAt)}</p>
+                  <p className="mt-1.5 pl-1 text-caption text-subtle">Saved {relativeTime(entry.savedAt)} · {deadlineText(entry.job.deadline)}</p>
                 </div>
               ))}
             </AnimatePresence>

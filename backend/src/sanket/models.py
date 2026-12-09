@@ -571,6 +571,10 @@ class SavedJob(Base):
     __table_args__ = (
         UniqueConstraint("owner_id", "job_id"),
         Index("ix_saved_job_owner_id_created_at", "owner_id", "created_at"),
+        CheckConstraint(
+            "status IN ('saved', 'applied', 'interviewing', 'offer', 'rejected')",
+            name="status_valid",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -585,3 +589,8 @@ class SavedJob(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    # Where the application stands (the application tracker), the day it was sent, and a short
+    # private note. Only the owner ever reads them.
+    status: Mapped[str] = mapped_column(String(20), server_default=text("'saved'"), nullable=False)
+    applied_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)

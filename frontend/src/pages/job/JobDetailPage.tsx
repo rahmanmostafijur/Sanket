@@ -15,7 +15,7 @@ import { UnderlineTabs } from '@/components/ui/Tabs'
 import { isNotFound, useActiveProfile, useJobDetail, useMatchIndex, useMatches } from '@/hooks/data'
 import { useIsGuest } from '@/lib/auth'
 import { descriptionBlocks } from '@/lib/description'
-import { employmentLabel, externalUrl, formatSalary, jobDate, jobLocation, percent, relativeTime, seniorityLabel, workModeLabel } from '@/lib/format'
+import { deadlineValue, employmentLabel, externalUrl, formatSalary, jobDate, jobLocation, percent, relativeTime, seniorityLabel, workModeLabel } from '@/lib/format'
 import { sourceMeta } from '@/lib/sources'
 import { useRegisteredJob } from '@/stores/jobRegistry'
 
@@ -110,6 +110,7 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
     { icon: <UserRound />, label: 'Experience', value: years != null ? `${years}+ years` : null },
     { icon: <Banknote />, label: 'Salary', value: formatSalary(job) },
     { icon: <CalendarClock />, label: 'Posted', value: relativeTime(jobDate(job)) },
+    { icon: <CalendarClock />, label: 'Deadline', value: deadlineValue(job.deadline) ?? 'No deadline listed' },
     { icon: <Radar />, label: 'First seen by Sanket', value: relativeTime(job.first_seen_at) },
   ]
   const known = facts.filter((fact) => fact.value)
