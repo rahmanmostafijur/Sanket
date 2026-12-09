@@ -6,6 +6,7 @@ import type {
   CareerListKey,
   CareerPersonal,
   CvProposal,
+  DeadlineReminders,
   JobDetail,
   JobListParams,
   JobListResponse,
@@ -25,6 +26,8 @@ import type {
 export interface DataSource {
   health: (signal?: AbortSignal) => Promise<void>
   getMe: (signal?: AbortSignal) => Promise<Me>
+  getReminders: (signal?: AbortSignal) => Promise<DeadlineReminders>
+  saveReminders: (reminders: DeadlineReminders) => Promise<DeadlineReminders>
   getCareer: (signal?: AbortSignal) => Promise<Career>
   saveCareerPersonal: (personal: CareerPersonal) => Promise<CareerPersonal>
   replaceCareerList: <K extends CareerListKey>(section: K, items: CareerListInputs[K][]) => Promise<(CareerListInputs[K] & { id: number })[]>
@@ -59,6 +62,8 @@ export function apiSource(config: ApiConfig): DataSource {
       await api.getHealth(config, signal)
     },
     getMe: (signal) => api.getMe(config, signal),
+    getReminders: (signal) => api.getReminders(config, signal),
+    saveReminders: (reminders) => api.saveReminders(config, reminders),
     getCareer: (signal) => api.getCareer(config, signal),
     saveCareerPersonal: (personal) => api.saveCareerPersonal(config, personal),
     replaceCareerList: (section, items) => api.replaceCareerList(config, section, items),

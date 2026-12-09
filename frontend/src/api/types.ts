@@ -304,6 +304,12 @@ export interface Me {
   headline: string
 }
 
+/** Whether to be emailed before the deadline of a saved job, and how many days before (`GET`/`PUT /me/reminders`). */
+export interface DeadlineReminders {
+  enabled: boolean
+  days_before: number
+}
+
 export type Availability = 'immediately' | 'within_one_month' | 'open_to_offers' | 'not_looking'
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert'
 export type LanguageProficiency = 'basic' | 'conversational' | 'fluent' | 'native'

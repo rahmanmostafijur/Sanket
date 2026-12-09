@@ -288,6 +288,9 @@ class Settings(BaseSettings):
     # The address people reach the app at, with no trailing slash. Links in emails are built
     # from it and from nothing in the request, so a forged Host header cannot change them.
     public_base_url: str | None = None
+    # The hour (UTC) after which the worker queues the daily emails: deadline reminders and
+    # saved search digests. Each goes out once a day, at the first check after this hour.
+    notify_hour_utc: int = Field(default=7, ge=0, le=23)
     # Where messages from the contact form are sent. Not set: they are stored and not sent.
     contact_email: str | None = None
     # Contact form messages per client address per hour.

@@ -12,6 +12,7 @@ case "$role" in
   ingest)       exec python -m sanket.ingest "$@" ;;
   index)        exec python -m sanket.indexing "$@" ;;
   match)        exec python -m sanket.matching "$@" ;;
+  notify)       exec python -m sanket.notifications "$@" ;;
   extract)      exec python -m sanket.extraction.runner "$@" ;;
   canonicalise) exec python -m sanket.canonicalise "$@" ;;
   backfill)     exec python -m sanket.backfill_normalized "$@" ;;

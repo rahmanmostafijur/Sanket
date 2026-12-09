@@ -6,6 +6,7 @@ import type {
   CareerListKey,
   CareerPersonal,
   Credentials,
+  DeadlineReminders,
   CvProposal,
   JobDetail,
   JobListParams,
@@ -61,6 +62,16 @@ export function changePassword(config: ApiConfig, currentPassword: string, newPa
 /** The signed-in account; a 404 means the credential is not an account (API key). */
 export function getMe(config: ApiConfig, signal?: AbortSignal): Promise<Me> {
   return apiRequest(config, '/me', { signal })
+}
+
+/** The account's deadline reminder setting; a 404 means the credential is not an account. */
+export function getReminders(config: ApiConfig, signal?: AbortSignal): Promise<DeadlineReminders> {
+  return apiRequest(config, '/me/reminders', { signal })
+}
+
+/** Replaces the deadline reminder setting. */
+export function saveReminders(config: ApiConfig, reminders: DeadlineReminders): Promise<DeadlineReminders> {
+  return apiRequest(config, '/me/reminders', { method: 'PUT', body: reminders })
 }
 
 /** The whole career profile; a new account gets empty values, a credential that is not an account a 404. */

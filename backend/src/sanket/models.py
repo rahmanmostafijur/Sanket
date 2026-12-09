@@ -241,7 +241,10 @@ class User(Base):
     """
 
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("email = lower(email)", name="email_lower_case"),)
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="email_lower_case"),
+        CheckConstraint("remind_days_before BETWEEN 1 AND 30", name="remind_days_valid"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid, primary_key=True, server_default=func.gen_random_uuid()
@@ -255,6 +258,34 @@ class User(Base):
     # before this moment is refused, so a change signs out every other session.
     password_changed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # "Remind me before the deadline": an email about a saved job whose deadline is this many days
+    # away or fewer. Off until the person turns it on.
+    remind_before_deadline: Mapped[bool] = mapped_column(
+        Boolean, server_default=text("false"), nullable=False
+    )
+    remind_days_before: Mapped[int] = mapped_column(
+        Integer, server_default=text("3"), nullable=False
+    )
+
+
+class DeadlineReminder(Base):
+    """A deadline reminder that was sent: one per person per job, so it is never sent twice."""
+
+    __tablename__ = "deadline_reminder"
+    __table_args__ = (UniqueConstraint("user_id", "job_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("job.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # The deadline the email named.
+    deadline: Mapped[date] = mapped_column(Date, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
 

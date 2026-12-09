@@ -17,6 +17,7 @@ import { toast } from '@/stores/toasts'
 import { AccountDataSection } from './AccountDataSection'
 import { ChangePasswordSection } from './ChangePasswordSection'
 import { DevelopersSection } from './DevelopersSection'
+import { RemindersSection } from './RemindersSection'
 
 const LOCAL_KEYS = ['sanket.session', 'sanket.saved', 'sanket.prefs', ONBOARDING_KEY]
 const SESSION_KEYS = ['sanket.token', 'sanket.jobs']
@@ -87,6 +88,8 @@ export default function SettingsPage() {
         <Section title="Notifications">
           <SwitchRow checked={prefs.notifyOnMatch} onCheckedChange={prefs.setNotifyOnMatch} label="New match alerts" description="Show a notification when the live feed delivers a new match. Matches always appear in Live Matches and the bell." />
         </Section>
+
+        <RemindersSection />
 
         <ChangePasswordSection />
 

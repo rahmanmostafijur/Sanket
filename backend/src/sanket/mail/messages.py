@@ -1,5 +1,7 @@
 """The emails the app sends. Plain text, no tracking, no remote images."""
 
+from datetime import date
+
 from sanket.mail.sender import MailMessage
 
 
@@ -27,6 +29,50 @@ def password_changed_message(to: str) -> MailMessage:
             "If you did this, there is nothing to do. If you did not, reset your password "
             "from the sign-in page right away."
         ),
+    )
+
+
+MAX_SUBJECT_TITLE = 90
+
+
+def _one_line(text: str, limit: int) -> str:
+    """The text on one line and no longer than `limit`: a job title goes into a subject, and a
+    subject holds no line break."""
+    line = " ".join(text.split())
+    return line if len(line) <= limit else line[: limit - 1].rstrip() + "…"
+
+
+def _day(value: date) -> str:
+    return f"{value:%b} {value.day}, {value.year}"
+
+
+def deadline_reminder_message(
+    to: str, title: str, company: str, deadline: date, days_left: int, link: str | None
+) -> MailMessage:
+    """A saved job's application deadline is close. The title, company, deadline and a link, as
+    plain text: nothing is tracked."""
+    when = "today" if days_left <= 0 else "tomorrow" if days_left == 1 else f"in {days_left} days"
+    lines = [
+        "A job you saved has an application deadline coming up.",
+        "",
+        _one_line(title, 200),
+        _one_line(company, 200),
+        f"Deadline: {_day(deadline)} ({when})",
+    ]
+    if link:
+        lines += ["", link]
+    lines += [
+        "",
+        (
+            'You get this because "Remind me before the deadline" is on in your Sanket settings; '
+            "turn it off there at any time. If you have applied, set the job to Applied under "
+            "My applications and you will not be reminded about it again."
+        ),
+    ]
+    return MailMessage(
+        to=to,
+        subject=f"Deadline reminder: {_one_line(title, MAX_SUBJECT_TITLE)}",
+        body="\n".join(lines),
     )
 
 
