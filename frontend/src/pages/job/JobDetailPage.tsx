@@ -63,7 +63,7 @@ function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: R
       <span className="mt-0.5 text-muted [&_svg]:size-4">{icon}</span>
       <div className="min-w-0">
         <dt className="text-[12px] text-subtle">{label}</dt>
-        <dd className="mt-0.5 truncate text-[14px] font-medium text-fg">{value ?? <span className="font-normal text-subtle">Not stated</span>}</dd>
+        <dd className="mt-0.5 truncate text-[14px] font-medium text-fg">{value}</dd>
       </div>
     </div>
   )
@@ -87,7 +87,7 @@ function Description({ text }: { text: string }) {
               </ol>
             )
           case 'h':
-            return <h3 key={index} className="pt-1 text-[14.5px] font-semibold text-fg">{block.text}</h3>
+            return <h3 key={index} className="pt-4 text-[15px] font-semibold tracking-[-0.01em] text-fg first:pt-0">{block.text}</h3>
           default:
             return <p key={index} className="whitespace-pre-line">{block.text}</p>
         }
@@ -102,6 +102,18 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
   const source = job.source_name ?? job.source ?? 'the source'
   const years = ex?.min_years_experience
   const description = detail?.description?.trim()
+  const facts = [
+    { icon: <Globe />, label: 'Work mode', value: workModeLabel(ex?.work_mode) },
+    { icon: <Gauge />, label: 'Seniority', value: seniorityLabel(ex?.seniority) },
+    { icon: <Layers />, label: 'Employment type', value: employmentLabel(ex?.employment_type) },
+    { icon: <MapPin />, label: 'Location', value: jobLocation(job) },
+    { icon: <UserRound />, label: 'Experience', value: years != null ? `${years}+ years` : null },
+    { icon: <Banknote />, label: 'Salary', value: formatSalary(job) },
+    { icon: <CalendarClock />, label: 'Posted', value: relativeTime(jobDate(job)) },
+    { icon: <Radar />, label: 'First seen by Sanket', value: relativeTime(job.first_seen_at) },
+  ]
+  const known = facts.filter((fact) => fact.value)
+  const notStated = facts.filter((fact) => !fact.value).map((fact) => fact.label)
   return (
     <div className="space-y-7">
       <section>
@@ -129,16 +141,12 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
       <Separator className="bg-line" />
       <section>
         <h2 className="text-[16px] font-semibold text-fg">Key details</h2>
-        <dl className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <Fact icon={<Globe />} label="Work mode" value={workModeLabel(ex?.work_mode)} />
-          <Fact icon={<Gauge />} label="Seniority" value={seniorityLabel(ex?.seniority)} />
-          <Fact icon={<Layers />} label="Employment type" value={employmentLabel(ex?.employment_type)} />
-          <Fact icon={<MapPin />} label="Location" value={jobLocation(job)} />
-          <Fact icon={<UserRound />} label="Experience" value={years != null ? `${years}+ years` : null} />
-          <Fact icon={<Banknote />} label="Salary" value={formatSalary(job)} />
-          <Fact icon={<CalendarClock />} label="Posted" value={relativeTime(jobDate(job))} />
-          <Fact icon={<Radar />} label="First seen by Sanket" value={relativeTime(job.first_seen_at)} />
-        </dl>
+        {known.length ? (
+          <dl className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {known.map((fact) => <Fact key={fact.label} icon={fact.icon} label={fact.label} value={fact.value} />)}
+          </dl>
+        ) : null}
+        {notStated.length ? <p className="mt-3 text-[13px] text-subtle">Not stated: {notStated.join(', ')}</p> : null}
       </section>
       <Separator className="bg-line" />
       <section>

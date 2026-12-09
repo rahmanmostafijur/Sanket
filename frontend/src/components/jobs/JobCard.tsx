@@ -163,8 +163,8 @@ export function JobCard({ job, match, matchedBy, variant = 'list', index = 0 }: 
               <h3 className="truncate text-[17px] font-semibold tracking-[-0.01em] text-fg sm:text-lg">
                 <Link to={href} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none">{job.title}</Link>
               </h3>
-              <p className="sr-only">{job.company}</p>
-              <SourceLine job={job} />
+              <p className="mt-0.5 truncate text-[14px] text-fg-2">{job.company}</p>
+              <div className="mt-1"><SourceLine job={job} /></div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2.5">
               <div className="flex items-center gap-2">
@@ -174,11 +174,12 @@ export function JobCard({ job, match, matchedBy, variant = 'list', index = 0 }: 
               {salary ? <p className="hidden text-[14px] text-fg-2 tabular sm:block">{salary}</p> : null}
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-[13px] font-medium text-fg-2">{job.company}</span>
-            {tags.map((tag) => <Chip key={tag}>{tag}</Chip>)}
-            {salary ? <span className="text-[13px] text-fg-2 sm:hidden">{salary}</span> : null}
-          </div>
+          {tags.length || salary ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {tags.map((tag) => <Chip key={tag}>{tag}</Chip>)}
+              {salary ? <span className="text-[13px] text-fg-2 sm:hidden">{salary}</span> : null}
+            </div>
+          ) : null}
           {match ? <CoverageLabel match={match} className="mt-3" /> : null}
           {skills.length || score !== null || matchedBy ? <div className="mt-4 flex items-center gap-4">
             <p className="min-w-0 flex-1 truncate text-[13.5px] text-fg-2">
