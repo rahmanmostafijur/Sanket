@@ -50,9 +50,10 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 # match can only start where a run starts, so each character is read a bounded number of times.
 _EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+")
 # No log line needs more than this many characters scanned. A longer text (a request path or an
-# error text an attacker controls) is cut here, and what is cut is not logged at all, so cutting
-# can never let something through that scanning would have masked.
+# error text an attacker controls) keeps its first and its last half and the middle is left out.
+# The end is kept because a traceback names the error on its last line.
 MAX_REDACT_CHARS = 16_384
+_WHITESPACE = (" ", "\n", "\t", "\r")
 _SENSITIVE_KEY = re.compile(r"(?i)password|passwd|secret|token|api[_-]?key|authorization|cookie")
 _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {
     "message",
@@ -61,16 +62,35 @@ _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", (), None)._
 }
 
 
-def redact(text: str) -> str:
-    """The text with secrets and email addresses masked. Only the first `MAX_REDACT_CHARS`
-    characters are kept, followed by a note of how many were left out."""
-    left_out = len(text) - MAX_REDACT_CHARS
-    if left_out > 0:
-        text = text[:MAX_REDACT_CHARS]
+def _scan(text: str) -> str:
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
-    text = _EMAIL.sub(REDACTED_EMAIL, text)
-    return f"{text} [{left_out} more characters not logged]" if left_out > 0 else text
+    return _EMAIL.sub(REDACTED_EMAIL, text)
+
+
+def _head(text: str, size: int) -> str:
+    """The first `size` characters, cut back to the last whitespace so that no word is left
+    half there: a cut-off address or token would not be recognised by the scan."""
+    kept = text[:size]
+    return kept[: max(kept.rfind(mark) for mark in _WHITESPACE) + 1]
+
+
+def _tail(text: str, size: int) -> str:
+    """The last `size` characters, cut forward to the first whitespace, for the same reason."""
+    kept = text[-size:]
+    marks = [at for at in (kept.find(mark) for mark in _WHITESPACE) if at >= 0]
+    return kept[min(marks) :] if marks else ""
+
+
+def redact(text: str) -> str:
+    """The text with secrets and email addresses masked. A text over `MAX_REDACT_CHARS` keeps
+    its beginning and its end, with a note of how many characters were left out between."""
+    if len(text) <= MAX_REDACT_CHARS:
+        return _scan(text)
+    half = MAX_REDACT_CHARS // 2
+    head, tail = _head(text, half), _tail(text, half)
+    left_out = len(text) - len(head) - len(tail)
+    return f"{_scan(head)}[{left_out} characters not logged]{_scan(tail)}"
 
 
 def _safe_value(key: str, value: Any) -> Any:

@@ -222,15 +222,48 @@ def test_the_time_to_redact_does_not_grow_with_the_length_of_a_run_of_address_ch
     assert large < max(small * 6, 0.002)
 
 
-def test_only_the_first_characters_are_scanned_and_the_rest_is_counted_not_logged() -> None:
-    head = "x" * (MAX_REDACT_CHARS - 5) + " a@b."
-    text = head + "c" + "secret-tail-" * 1000
+def test_a_long_text_keeps_its_beginning_and_its_end_and_counts_what_was_left_out() -> None:
+    text = "start " + "middle " * 20_000 + "end"
 
     masked = redact(text)
 
-    assert masked.startswith("x" * 100)
-    assert "secret-tail" not in masked
-    assert masked.endswith(f"[{len(text) - MAX_REDACT_CHARS} more characters not logged]")
+    assert masked.startswith("start middle")
+    assert masked.endswith("middle end")
+    assert len(masked) < MAX_REDACT_CHARS + 100
+    left_out = int(masked.split("[")[1].split(" characters not logged]")[0])
+    assert 0 < left_out < len(text)
+
+
+def test_the_last_line_of_a_long_traceback_is_kept() -> None:
+    frames = "".join(f'  File "app/module_{n}.py", line {n}, in call\n' for n in range(1500))
+    text = "Traceback (most recent call last):\n" + frames + "ValueError: the real error\n"
+    assert len(text) > 3 * MAX_REDACT_CHARS
+
+    masked = redact(text)
+
+    assert masked.startswith("Traceback (most recent call last):")
+    assert masked.rstrip().endswith("ValueError: the real error")
+
+
+def test_an_address_straddling_the_cut_is_not_logged_in_part() -> None:
+    for padding in range(MAX_REDACT_CHARS // 2 - 30, MAX_REDACT_CHARS // 2 + 5):
+        text = "x" * 3 + " " + "y" * padding + " john.smith@gmail.com " + "z " * 20_000
+
+        masked = redact(text)
+
+        assert "john" not in masked
+        assert "smith" not in masked
+
+
+def test_an_address_split_by_the_start_of_the_kept_end_is_not_logged_in_part() -> None:
+    half = MAX_REDACT_CHARS // 2
+    for pad in range(half - 30, half + 5):
+        text = "a " * 20_000 + "john.smith@gmail.com " + "q" * pad
+
+        masked = redact(text)
+
+        assert "john" not in masked
+        assert "smith" not in masked
 
 
 def test_an_address_inside_the_scanned_length_is_still_masked_in_a_long_text() -> None:
@@ -238,7 +271,7 @@ def test_an_address_inside_the_scanned_length_is_still_masked_in_a_long_text() -
 
     masked = redact(text)
 
-    assert masked.startswith("[email] yyy")
+    assert masked.startswith("[email] [")
     assert "ada.lovelace" not in masked
 
 
@@ -258,7 +291,7 @@ def test_a_text_within_the_limit_is_returned_as_before() -> None:
     text = "x" * MAX_REDACT_CHARS
 
     assert redact(text) == text
-    assert "more characters" not in redact(text)
+    assert "not logged" not in redact(text)
 
 
 def test_the_access_log_path_is_bounded_by_the_json_formatter_too() -> None:
@@ -268,4 +301,4 @@ def test_the_access_log_path_is_bounded_by_the_json_formatter_too() -> None:
     line = JsonFormatter().format(record("GET %s 200", long_path))
 
     assert time.perf_counter() - started < BUDGET_SECONDS
-    assert json.loads(line)["message"].endswith("more characters not logged]")
+    assert "characters not logged]" in json.loads(line)["message"]
