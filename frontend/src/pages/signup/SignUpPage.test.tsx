@@ -28,11 +28,16 @@ function respond(status: number, body: unknown): void {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
 }
 
+// Pasted, not typed a character at a time: each key costs an event round trip in jsdom, and a
+// 15 ms timer tick on Windows with the default delay, which put these tests near their 5 s limit.
 async function fill(email: string, password: string, confirm: string): Promise<void> {
-  const user = userEvent.setup()
-  if (email) await user.type(screen.getByLabelText('Email'), email)
-  if (password) await user.type(screen.getByLabelText('Password'), password)
-  if (confirm) await user.type(screen.getByLabelText('Confirm password'), confirm)
+  const user = userEvent.setup({ delay: null })
+  const fields: [string, string][] = [['Email', email], ['Password', password], ['Confirm password', confirm]]
+  for (const [label, value] of fields) {
+    if (!value) continue
+    await user.click(screen.getByLabelText(label))
+    await user.paste(value)
+  }
   await user.click(screen.getByRole('button', { name: /create account/i }))
 }
 
