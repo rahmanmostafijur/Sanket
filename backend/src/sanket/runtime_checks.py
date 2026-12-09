@@ -8,6 +8,7 @@ Every problem is collected and reported together. Messages name the setting, nev
 
 from urllib.parse import urlsplit
 
+from sanket.accounts.rules import is_valid_email
 from sanket.auth.authenticator import dev_bypass_allowed
 from sanket.auth.jwt_verifier import MIN_SECRET_LENGTH
 from sanket.auth.keys import parse_api_keys
@@ -103,6 +104,14 @@ def _base_url_problems(value: str | None) -> list[str]:
     return []
 
 
+def _address_problems(name: str, value: str | None) -> list[str]:
+    """A configured address must pass the rule every other address in the app passes, or the mail
+    sender would refuse it at send time. Not set is no problem here. Never the value."""
+    if value is None or is_valid_email(value):
+        return []
+    return [f"{name} is not a valid email address (one plain name@domain address)"]
+
+
 def _mail_problems(config: Settings) -> list[str]:
     """In production the API must be able to send mail: a password reset is useless without it,
     and a link built from a plain-http or missing base URL would leak or break."""
@@ -111,6 +120,8 @@ def _mail_problems(config: Settings) -> list[str]:
     problems: list[str] = []
     if config.mail_from is None:
         problems.append("MAIL_FROM is required in production (the sender of every email)")
+    problems.extend(_address_problems("MAIL_FROM", config.mail_from))
+    problems.extend(_address_problems("CONTACT_EMAIL", config.contact_email))
     problems.extend(_base_url_problems(config.public_base_url))
     if config.smtp_host is None:
         problems.append("SMTP_HOST is required in production (nothing can be emailed without it)")

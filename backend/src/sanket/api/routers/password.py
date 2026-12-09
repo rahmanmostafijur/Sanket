@@ -146,7 +146,7 @@ def _pad(started: float) -> None:
     summary="Ask for a password reset link",
     description=(
         "Always answers 202 with the same text, whether or not the email has an account. "
-        "If it has, a link that works once for 30 minutes is emailed to it."
+        "If it has, a link that works once and expires after a short time is emailed to it."
     ),
 )
 def forgot_password(
