@@ -75,7 +75,7 @@ export function FilterChips({ filters, onChange, sort, onSortChange, sortOptions
         options={sortOptions.map((key) => ({ value: key, label: SORT_LABELS[key] }))}
         value={sort}
         onChange={onSortChange}
-        className="ml-auto h-9 text-label"
+        className="ml-auto h-10 text-label sm:h-9"
       />
     </div>
   )

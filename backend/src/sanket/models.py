@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -241,7 +242,10 @@ class User(Base):
     """
 
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("email = lower(email)", name="email_lower_case"),)
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="email_lower_case"),
+        CheckConstraint("remind_days_before BETWEEN 1 AND 30", name="remind_days_valid"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid, primary_key=True, server_default=func.gen_random_uuid()
@@ -255,6 +259,79 @@ class User(Base):
     # before this moment is refused, so a change signs out every other session.
     password_changed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # "Remind me before the deadline": an email about a saved job whose deadline is this many days
+    # away or fewer. Off until the person turns it on.
+    remind_before_deadline: Mapped[bool] = mapped_column(
+        Boolean, server_default=text("false"), nullable=False
+    )
+    remind_days_before: Mapped[int] = mapped_column(
+        Integer, server_default=text("3"), nullable=False
+    )
+
+
+class DeadlineReminder(Base):
+    """A deadline reminder that was sent: one per person per job, so it is never sent twice."""
+
+    __tablename__ = "deadline_reminder"
+    __table_args__ = (UniqueConstraint("user_id", "job_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("job.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # The deadline the email named.
+    deadline: Mapped[date] = mapped_column(Date, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SavedSearch(Base):
+    """A search and its filters a person saved, optionally with a daily email of new jobs.
+
+    `filters` holds the job filters of `sanket.api.schemas.FilterParams` as the API takes them.
+    `baseline_at` is when the alerts began (creation, or the last time they were switched on): only
+    jobs first seen after it are ever mailed, so a new alert does not mail the existing jobs.
+    """
+
+    __tablename__ = "saved_search"
+    __table_args__ = (
+        Index("uq_saved_search_user_id_name_lower", "user_id", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    query: Mapped[str] = mapped_column(String(200), nullable=False, server_default="")
+    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default="{}")
+    alerts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    baseline_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SavedSearchSent(Base):
+    """A job that was mailed for a saved search, so it is never mailed for it twice."""
+
+    __tablename__ = "saved_search_sent"
+
+    saved_search_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("saved_search.id", ondelete="CASCADE"), primary_key=True
+    )
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("job.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
 
@@ -571,6 +648,10 @@ class SavedJob(Base):
     __table_args__ = (
         UniqueConstraint("owner_id", "job_id"),
         Index("ix_saved_job_owner_id_created_at", "owner_id", "created_at"),
+        CheckConstraint(
+            "status IN ('saved', 'applied', 'interviewing', 'offer', 'rejected')",
+            name="status_valid",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -585,3 +666,8 @@ class SavedJob(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    # Where the application stands (the application tracker), the day it was sent, and a short
+    # private note. Only the owner ever reads them.
+    status: Mapped[str] = mapped_column(String(20), server_default=text("'saved'"), nullable=False)
+    applied_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)

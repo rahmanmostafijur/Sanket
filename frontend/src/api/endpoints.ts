@@ -1,11 +1,14 @@
 import { apiRequest, buildUrl, type ApiConfig } from './client'
 import type {
   AccessToken,
+  AskMessage,
+  AskResponse,
   Career,
   CareerListInputs,
   CareerListKey,
   CareerPersonal,
   Credentials,
+  DeadlineReminders,
   CvProposal,
   JobDetail,
   JobListParams,
@@ -18,9 +21,15 @@ import type {
   ProfileWrite,
   SavedJobItem,
   SavedJobList,
+  SavedJobUpdate,
   SearchParams,
   SearchResponse,
   StreamToken,
+  SkillGap,
+  JobFilterParams,
+  SavedSearch,
+  SavedSearchList,
+  SavedSearchUpdate,
 } from './types'
 
 /** Every call the frontend makes to the Sanket API. Paths match backend/src/sanket/api/routers. */
@@ -60,6 +69,43 @@ export function changePassword(config: ApiConfig, currentPassword: string, newPa
 /** The signed-in account; a 404 means the credential is not an account (API key). */
 export function getMe(config: ApiConfig, signal?: AbortSignal): Promise<Me> {
   return apiRequest(config, '/me', { signal })
+}
+
+/** Asks Sanket a question; `history` holds the earlier messages of the conversation (at most 10). */
+export function askSanket(config: ApiConfig, message: string, history: AskMessage[]): Promise<AskResponse> {
+  return apiRequest(config, '/ask', { method: 'POST', body: { message, history } })
+}
+
+export function listSavedSearches(config: ApiConfig, signal?: AbortSignal): Promise<SavedSearchList> {
+  return apiRequest(config, '/saved-searches', { signal })
+}
+
+/** Saves a search with its email alerts on; a 409 means the name is taken or 10 are saved already. */
+export function createSavedSearch(config: ApiConfig, name: string, q: string, filters: JobFilterParams): Promise<SavedSearch> {
+  return apiRequest(config, '/saved-searches', { method: 'POST', body: { name, q, filters } })
+}
+
+export function updateSavedSearch(config: ApiConfig, id: number, changes: SavedSearchUpdate): Promise<SavedSearch> {
+  return apiRequest(config, `/saved-searches/${id}`, { method: 'PATCH', body: changes })
+}
+
+export function deleteSavedSearch(config: ApiConfig, id: number): Promise<void> {
+  return apiRequest(config, `/saved-searches/${id}`, { method: 'DELETE' })
+}
+
+/** The account's deadline reminder setting; a 404 means the credential is not an account. */
+export function getReminders(config: ApiConfig, signal?: AbortSignal): Promise<DeadlineReminders> {
+  return apiRequest(config, '/me/reminders', { signal })
+}
+
+/** Replaces the deadline reminder setting. */
+export function saveReminders(config: ApiConfig, reminders: DeadlineReminders): Promise<DeadlineReminders> {
+  return apiRequest(config, '/me/reminders', { method: 'PUT', body: reminders })
+}
+
+/** The skills the saved jobs and top matches ask for that the career profile lacks. */
+export function getSkillGap(config: ApiConfig, signal?: AbortSignal): Promise<SkillGap> {
+  return apiRequest(config, '/career/skill-gap', { signal })
 }
 
 /** The whole career profile; a new account gets empty values, a credential that is not an account a 404. */
@@ -121,6 +167,11 @@ export function listSavedJobs(config: ApiConfig, signal?: AbortSignal): Promise<
 /** Idempotent: saving a job that is already saved returns the existing entry. */
 export function saveJob(config: ApiConfig, jobId: number): Promise<SavedJobItem> {
   return apiRequest(config, `/saved-jobs/${jobId}`, { method: 'PUT' })
+}
+
+/** Sets the status, date applied or note of a saved job. A job that is not saved is a 404. */
+export function updateSavedJob(config: ApiConfig, jobId: number, changes: SavedJobUpdate): Promise<SavedJobItem> {
+  return apiRequest(config, `/saved-jobs/${jobId}`, { method: 'PATCH', body: changes })
 }
 
 /** Idempotent: removing a job that is not saved succeeds. */

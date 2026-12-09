@@ -57,6 +57,8 @@ export interface Job {
   published_at: string | null
   first_seen_at: string
   salary_text: string | null
+  /** The application deadline (YYYY-MM-DD) a source states. null when none does. */
+  deadline?: string | null
   extracted: Extracted | null
 }
 
@@ -138,11 +140,26 @@ export interface JobDetail extends Job {
   postings: JobPosting[]
 }
 
+/** Where an application stands. A saved job nobody has acted on is 'saved'. */
+export type ApplicationStatus = 'saved' | 'applied' | 'interviewing' | 'offer' | 'rejected'
+
 export interface SavedJobItem {
   job_id: number
   saved_at: string
+  status: ApplicationStatus
+  /** The day the application was sent (YYYY-MM-DD), if given. */
+  applied_on: string | null
+  /** The owner's private note. */
+  note: string | null
   /** null when the job was removed after it was saved. */
   job: Job | null
+}
+
+/** What may change on a saved job. Only the fields sent change; null clears the date or the note. */
+export interface SavedJobUpdate {
+  status?: ApplicationStatus
+  applied_on?: string | null
+  note?: string | null
 }
 
 export interface SavedJobList {
@@ -285,6 +302,62 @@ export interface Me {
   email: string
   full_name: string
   headline: string
+}
+
+/** Whether to be emailed before the deadline of a saved job, and how many days before (`GET`/`PUT /me/reminders`). */
+export interface DeadlineReminders {
+  enabled: boolean
+  days_before: number
+}
+
+/** One earlier message of an Ask Sanket conversation, sent back with the next question. */
+export interface AskMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+/** The answer to a question: text with job links as `[text](/jobs/ID)`, and the jobs it links. */
+export interface AskResponse {
+  answer: string
+  jobs: Job[]
+}
+
+/** A skill that saved jobs and top matches ask for and the career profile lacks, with how many jobs ask for it. */
+export interface MissingSkill {
+  skill: string
+  jobs: number
+}
+
+/** `GET /career/skill-gap`. */
+export interface SkillGap {
+  profile_skills: number
+  saved_jobs: number
+  top_matches: number
+  /** Distinct jobs the counts come from, and how many of them list any skills. */
+  jobs: number
+  jobs_with_skills: number
+  missing: MissingSkill[]
+}
+
+/** A search with its filters that the person saved; `alerts_enabled` means a daily email of new jobs. */
+export interface SavedSearch {
+  id: number
+  name: string
+  q: string
+  filters: JobFilterParams
+  alerts_enabled: boolean
+  created_at: string
+}
+
+export interface SavedSearchList {
+  items: SavedSearch[]
+  /** How many searches a person may keep. */
+  limit: number
+}
+
+export interface SavedSearchUpdate {
+  name?: string
+  alerts_enabled?: boolean
 }
 
 export type Availability = 'immediately' | 'within_one_month' | 'open_to_offers' | 'not_looking'

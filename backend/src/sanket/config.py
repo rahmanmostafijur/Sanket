@@ -243,6 +243,10 @@ class Settings(BaseSettings):
     # POST /cv/import, per window and per signed-in owner: each call costs a model request.
     # Like the sign-in limits it applies even with RATE_LIMIT_ENABLED=false.
     rate_limit_cv_requests: int = Field(default=5, ge=1)
+    # Questions to Ask Sanket per window: per signed-in person, and (stricter) per client address
+    # for a visitor with no account. Each one is several calls to the language model provider.
+    rate_limit_ask_requests: int = Field(default=10, ge=1)
+    rate_limit_ask_guest_requests: int = Field(default=3, ge=1)
     # POST /profiles/{id}/retry-matching, per window and per signed-in owner: each call queues
     # an embedding request. Like the sign-in limits it applies even with RATE_LIMIT_ENABLED=false.
     rate_limit_retry_matching_requests: int = Field(default=5, ge=1)
@@ -288,6 +292,9 @@ class Settings(BaseSettings):
     # The address people reach the app at, with no trailing slash. Links in emails are built
     # from it and from nothing in the request, so a forged Host header cannot change them.
     public_base_url: str | None = None
+    # The hour (UTC) after which the worker queues the daily emails: deadline reminders and
+    # saved search digests. Each goes out once a day, at the first check after this hour.
+    notify_hour_utc: int = Field(default=7, ge=0, le=23)
     # Where messages from the contact form are sent. Not set: they are stored and not sent.
     contact_email: str | None = None
     # Contact form messages per client address per hour.

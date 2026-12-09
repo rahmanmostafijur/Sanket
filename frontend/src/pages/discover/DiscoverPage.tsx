@@ -18,6 +18,7 @@ import { useIsGuest } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { monthlyUsd } from '@/lib/format'
 import { usePreferences, type ResultsView } from '@/stores/preferences'
+import { SavedSearches } from './SavedSearches'
 
 type Lens = 'all' | 'keyword' | 'semantic'
 
@@ -101,7 +102,7 @@ function SearchIdeas({ onPick }: { onPick: (q: string) => void }) {
 }
 
 function degradedNotice(mode: SearchMode, reason: string | null): string {
-  const why = reason === 'embeddings_disabled' ? 'embeddings are switched off' : 'the query could not be embedded'
+  const why = reason === 'embeddings_disabled' ? 'it is switched off' : 'this search could not be read by meaning'
   return mode === 'semantic'
     ? `Matching by meaning is unavailable right now (${why}), so this tab has no results. Try All results or Words.`
     : `Matching by meaning is unavailable right now (${why}), so these results match words only.`
@@ -168,6 +169,7 @@ export default function DiscoverPage() {
           onSortChange={setSort}
           sortOptions={sortOptions}
         />
+        {guest ? null : <SavedSearches q={q} filters={filters} />}
       </div>
 
       {noProfileYet ? <MatchingProfileBanner className="mt-6" /> : null}

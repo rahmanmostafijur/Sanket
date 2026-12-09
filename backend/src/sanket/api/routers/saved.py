@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from sanket import saved_jobs
 from sanket.api.deps import ApiContext, get_context, get_header_owner_id
-from sanket.api.job_schemas import SavedJobList, SavedJobOut, saved_out
+from sanket.api.job_schemas import SavedJobList, SavedJobOut, SavedJobUpdate, saved_out
 from sanket.search.details import load_details
 
 router = APIRouter(prefix="/saved-jobs", tags=["saved jobs"])
@@ -20,9 +20,7 @@ Owner = Annotated[str, Depends(get_header_owner_id)]
 def list_saved(context: Context, owner: Owner) -> SavedJobList:
     bookmarks = saved_jobs.list_saved(owner, context.db_engine)
     details = load_details([mark.job_id for mark in bookmarks], context.db_engine)
-    return SavedJobList(
-        items=[saved_out(m.job_id, m.saved_at, details.get(m.job_id)) for m in bookmarks]
-    )
+    return SavedJobList(items=[saved_out(m, details.get(m.job_id)) for m in bookmarks])
 
 
 @router.put(
@@ -36,7 +34,28 @@ def save_job(job_id: int, context: Context, owner: Owner) -> SavedJobOut:
     if mark is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "job not found")
     details = load_details([job_id], context.db_engine).get(job_id)
-    return saved_out(mark.job_id, mark.saved_at, details)
+    return saved_out(mark, details)
+
+
+@router.patch(
+    "/{job_id}",
+    response_model=SavedJobOut,
+    summary="Track an application",
+    description=(
+        "Sets the status, the date applied or the private note of a saved job. Only the fields "
+        "sent change; a null date or a blank note clears it. A job you have not saved is a 404."
+    ),
+)
+def update_saved_job(
+    job_id: int, body: SavedJobUpdate, context: Context, owner: Owner
+) -> SavedJobOut:
+    mark = saved_jobs.update_tracking(
+        owner, job_id, body.model_dump(exclude_unset=True), context.db_engine
+    )
+    if mark is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "job not saved")
+    details = load_details([job_id], context.db_engine).get(job_id)
+    return saved_out(mark, details)
 
 
 @router.delete(

@@ -17,6 +17,7 @@ the key is removed when the worker returns, however it ends, and expires if the 
 
 import logging
 import sys
+from contextlib import nullcontext
 from typing import Literal
 
 from redis import Redis
@@ -33,6 +34,7 @@ from sanket.extraction.runner import config_from_settings as extraction_config_f
 from sanket.extraction.tasks import gemini_client_from_settings, register_extraction
 from sanket.matching.notify import MatchNotifier
 from sanket.matching.tasks import registry_from_settings
+from sanket.notifications.schedule import DailySchedule, register_notifications
 from sanket.observability.tracing import setup_worker_tracing
 from sanket.queue.base import TaskRegistry
 from sanket.queue.config import config_from_settings
@@ -87,6 +89,7 @@ def run_worker(
     """
     redis = _connect(config, connection)
     queue = RqTaskQueue(redis, config_from_settings(config))
+    own_registry = registry is None
     if registry is None:
         registry = registry_from_settings(
             config, queue=queue, embedder=embedder, notifier=notifier, db_engine=db_engine
@@ -98,6 +101,7 @@ def run_worker(
             db_engine,
             on_extracted=reindexer_from_settings(config, db_engine, embedder),
         )
+        register_notifications(registry, config, db_engine)
     set_registry(registry)
     worker_class = choose_worker_class(simple=simple)
     mode = "simple" if worker_class is SimpleWorker else "fork"
@@ -111,7 +115,10 @@ def run_worker(
     beat = heartbeat or heartbeat_from_settings(
         config, connection if connection is not None else redis_connection(config)
     )
-    with beat:
+    # The daily emails are queued by a thread of this worker, never in burst mode (tests, one-off
+    # runs): `python -m sanket.notifications` sends them by hand.
+    schedule = DailySchedule(queue, config.notify_hour_utc) if own_registry and not burst else None
+    with beat, schedule or nullcontext():
         did_work = bool(
             worker.work(burst=burst, with_scheduler=True, logging_level=WORKER_LOG_LEVEL)
         )

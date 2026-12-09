@@ -19,6 +19,9 @@ class RateLimits:
     auth_email_requests: int = 5
     # CV imports, per owner.
     cv_requests: int = 5
+    # Questions to Ask Sanket, per person and per client address of a visitor with no account.
+    ask_requests: int = 10
+    ask_guest_requests: int = 3
     # Asking for the matching of a profile to be queued again, per owner.
     retry_matching_requests: int = 5
     # Password-reset requests and contact messages, per hour.
@@ -39,6 +42,8 @@ def limits_from_settings(config: Settings) -> RateLimits:
         auth_requests=config.rate_limit_auth_requests,
         auth_email_requests=config.rate_limit_auth_email_requests,
         cv_requests=config.rate_limit_cv_requests,
+        ask_requests=config.rate_limit_ask_requests,
+        ask_guest_requests=config.rate_limit_ask_guest_requests,
         retry_matching_requests=config.rate_limit_retry_matching_requests,
         forgot_ip_per_hour=config.rate_limit_forgot_ip_per_hour,
         forgot_email_per_hour=config.rate_limit_forgot_email_per_hour,

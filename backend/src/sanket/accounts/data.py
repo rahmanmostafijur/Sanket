@@ -95,7 +95,15 @@ def _matches(user_id: uuid.UUID, db_engine: Engine) -> list[dict[str, Any]]:
 
 def _saved(user_id: uuid.UUID, db_engine: Engine) -> list[dict[str, Any]]:
     stmt = (
-        select(SavedJob.job_id, SavedJob.created_at, Job.title, Job.company)
+        select(
+            SavedJob.job_id,
+            SavedJob.created_at,
+            SavedJob.status,
+            SavedJob.applied_on,
+            SavedJob.note,
+            Job.title,
+            Job.company,
+        )
         .join(Job, Job.id == SavedJob.job_id)
         .where(SavedJob.user_id == user_id)
         .order_by(SavedJob.created_at.desc(), SavedJob.id.desc())
@@ -107,6 +115,9 @@ def _saved(user_id: uuid.UUID, db_engine: Engine) -> list[dict[str, Any]]:
                 "job_title": row.title,
                 "job_company": row.company,
                 "saved_at": row.created_at.isoformat(),
+                "status": row.status,
+                "applied_on": row.applied_on.isoformat() if row.applied_on else None,
+                "note": row.note,
             }
             for row in conn.execute(stmt)
         ]

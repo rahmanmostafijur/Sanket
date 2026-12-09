@@ -12,6 +12,7 @@ from sanket.accounts.identity import user_id_of
 from sanket.accounts.reset import password_changed_at
 from sanket.accounts.tokens import AccessTokens
 from sanket.api.health import ReadinessProbe
+from sanket.ask.model import AskModel
 from sanket.auth.authenticator import Authenticator
 from sanket.auth.errors import AuthError, UnauthenticatedError
 from sanket.auth.principal import Principal
@@ -59,6 +60,8 @@ class ApiContext:
     auth_limiter: RateLimiter | None = None
     # Reads CVs; None without an API key (CV import then answers 503).
     llm_client: LlmClient | None = None
+    # Answers questions in Ask Sanket; None without an API key (the endpoint then answers 503).
+    ask_model: AskModel | None = None
     rate_limits: RateLimits = field(default_factory=RateLimits)
     # None disables /readyz checks (always ready) and /metrics (404) respectively.
     readiness: ReadinessProbe | None = None

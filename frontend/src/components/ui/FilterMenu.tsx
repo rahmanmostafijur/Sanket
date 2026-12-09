@@ -65,7 +65,7 @@ export function FilterMenu<T extends string | number>(props: FilterMenuProps<T>)
         <button
           type="button"
           className={cn(
-            'inline-flex h-9 items-center gap-2 rounded-[10px] border bg-surface px-3.5 text-label font-medium transition-colors',
+            'inline-flex h-10 items-center gap-2 sm:h-9 rounded-[10px] border bg-surface px-3.5 text-label font-medium transition-colors',
             active ? 'border-accent/45 text-fg' : 'border-line-strong text-fg-2 hover:border-line-hover hover:text-fg',
             open && 'border-line-hover bg-elevated',
             className,
@@ -95,7 +95,7 @@ export function FilterMenu<T extends string | number>(props: FilterMenuProps<T>)
                 if (props.multiple) event.preventDefault()
                 choose(option.value)
               }}
-              className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-label text-fg-2"
+              className="min-h-10 cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-label text-fg-2 sm:min-h-0"
             >
               <span
                 className={cn(

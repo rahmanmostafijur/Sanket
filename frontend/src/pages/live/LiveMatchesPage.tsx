@@ -208,7 +208,8 @@ export default function LiveMatchesPage() {
   return (
     <div className="mx-auto max-w-[1280px]">
       <PageHeader
-        title={<span className="flex flex-wrap items-center gap-4">Live Matches <StatusBadge /></span>}
+        title="Live Matches"
+        titleAside={<StatusBadge />}
         description="Get notified instantly when new jobs match your profile."
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

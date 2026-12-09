@@ -119,7 +119,7 @@ function UserRow({ collapsed }: { collapsed: boolean }) {
             type="button"
             onClick={signOut}
             aria-label="Sign out"
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-elevated/60 hover:text-fg"
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-elevated/60 hover:text-fg"
           >
             <LogOut className="size-[18px]" />
           </button>
