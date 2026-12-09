@@ -137,8 +137,9 @@ def career_routes(client: TestClient) -> list[tuple[str, str]]:
 def test_there_are_career_routes_to_check(clean_db: Engine) -> None:
     routes = career_routes(auth_client(clean_db))
 
-    # The whole profile, the personal details and the draft; five routes for each of six sections.
-    assert len(routes) == 3 + 6 * 5
+    # The whole profile, the personal details, the draft and the skill gap; five routes for each of
+    # six sections.
+    assert len(routes) == 4 + 6 * 5
     assert ("GET", "/career") in routes and ("POST", "/career/matching-draft") in routes
 
 
