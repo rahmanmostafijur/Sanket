@@ -10,9 +10,9 @@ import { MatchBar } from './MatchVisuals'
 const PART_COLORS = { cosine: 'var(--color-accent)', skills: 'var(--color-info)', title: 'var(--color-violet)' } as const
 
 const FILTER_STYLE: Record<FilterState, { icon: typeof CircleCheck; className: string; text: string }> = {
-  pass: { icon: CircleCheck, className: 'text-accent', text: 'Fits' },
+  pass: { icon: CircleCheck, className: 'text-accent', text: 'Matches' },
   unknown: { icon: CircleHelp, className: 'text-amber', text: 'Not stated' },
-  fail: { icon: CircleX, className: 'text-danger', text: 'Does not fit' },
+  fail: { icon: CircleX, className: 'text-danger', text: 'Does not match' },
   na: { icon: CircleMinus, className: 'text-subtle', text: 'Not filtered' },
 }
 
@@ -67,7 +67,7 @@ export function MatchBreakdown({ match }: { match: Match }) {
       ) : (
         <p className="mt-4 text-[13px] text-muted">This match has no score breakdown recorded.</p>
       )}
-      {semanticMissing ? <p className="mt-4 text-[12.5px] text-muted">No semantic score for this match: it was scored on skills and keywords.</p> : null}
+      {semanticMissing ? <p className="mt-4 text-[12.5px] text-muted">Not scored on meaning for this match: it was scored on skills and words.</p> : null}
 
       {skills ? (
         <div className="mt-6 space-y-4 border-t border-line pt-5">

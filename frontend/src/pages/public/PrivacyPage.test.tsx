@@ -57,15 +57,6 @@ describe('PrivacyPage', () => {
     expect(text).toContain('Rectification')
   })
 
-  it('leaves a placeholder for each thing the owner must fill in', () => {
-    const text = renderPage(<PrivacyPage />)
-
-    for (const todo of ['name of the data controller', 'contact details for privacy requests', 'retention period for account and profile data', 'retention period for contact messages', 'hosting provider and location', "confirm the provider's current data terms"]) {
-      expect(text).toContain(`[TODO owner: ${todo}]`)
-    }
-    expect(screen.getByText(/^Last updated:/)).toHaveTextContent('Last updated: [TODO owner: date]')
-  })
-
   it('links to the Contact and Terms pages', () => {
     renderPage(<PrivacyPage />)
 
@@ -75,13 +66,10 @@ describe('PrivacyPage', () => {
 })
 
 describe('TermsPage', () => {
-  it('shows the draft note at the top and placeholders for the operator, law and contact', () => {
-    const text = renderPage(<TermsPage />)
+  it('shows the draft note at the top', () => {
+    renderPage(<TermsPage />)
 
     expect(screen.getByRole('note')).toHaveTextContent(DRAFT_NOTE)
-    for (const todo of ['operator name', 'governing law and jurisdiction', 'contact details', 'liability wording to be reviewed by a lawyer']) {
-      expect(text).toContain(`[TODO owner: ${todo}]`)
-    }
   })
 
   it('says listings belong to their sources and that Sanket is not an employer or recruiter', () => {

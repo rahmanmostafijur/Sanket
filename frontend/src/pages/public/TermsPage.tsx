@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ABOUT_PATH, CONTACT_PATH, PRIVACY_PATH } from '@/components/layout/publicLinks'
-import { DraftNote, PageLink, PageSection, ReadingPage, Todo } from './ReadingPage'
+import { DraftNote, PageLink, PageSection, ReadingPage } from './ReadingPage'
 
 function Bullets({ children }: { children: ReactNode }) {
   return <ul className="list-disc space-y-1.5 pl-5">{children}</ul>
@@ -11,7 +11,7 @@ function Service() {
     <>
       <PageSection title="The service">
         <p>
-          Sanket is a free job-matching tool. It collects job postings from other sites and matches them to your profile. It links to the listings on those sites; it does not host them. It is run by <Todo>operator name</Todo>. See the{' '}
+          Sanket is a free job-matching tool. It collects job postings from other sites and matches them to your profile. It links to the listings on those sites; it does not host them. See the{' '}
           <PageLink to={ABOUT_PATH}>About page</PageLink> for how it works and where the jobs come from.
         </p>
       </PageSection>
@@ -59,9 +59,6 @@ function Availability() {
   return (
     <PageSection title="Availability and liability">
       <p>Sanket is provided as is, without a warranty of any kind. It may be slow, change, or be unavailable at times, and features may be added or removed.</p>
-      <p>
-        <Todo>liability wording to be reviewed by a lawyer</Todo>
-      </p>
     </PageSection>
   )
 }
@@ -74,13 +71,12 @@ function Ending() {
       </PageSection>
       <PageSection title="Changes to these terms">
         <p>
-          These terms may change. When they do, the new version replaces this page. Using Sanket after a change means you accept it. The law that applies, and the courts that decide a dispute, are those of{' '}
-          <Todo>governing law and jurisdiction</Todo>.
+          These terms may change. When they do, the new version replaces this page. Using Sanket after a change means you accept it.
         </p>
       </PageSection>
       <PageSection title="Contact">
         <p>
-          Questions about these terms: use the <PageLink to={CONTACT_PATH}>Contact page</PageLink> or write to <Todo>contact details</Todo>.
+          Questions about these terms: use the <PageLink to={CONTACT_PATH}>Contact page</PageLink>.
         </p>
       </PageSection>
     </>

@@ -26,15 +26,15 @@ describe('MatchBreakdown', () => {
   it('shows the semantic part when there is one and no note about it', () => {
     render(<MatchBreakdown match={makeMatch({ components })} />)
 
-    expect(screen.getByText(/Semantic fit/)).toBeInTheDocument()
-    expect(screen.queryByText(/No semantic score/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Fit by meaning/)).toBeInTheDocument()
+    expect(screen.queryByText(/Not scored on meaning/)).not.toBeInTheDocument()
   })
 
   it('drops the semantic part and says so when there is no embedding to compare', () => {
     const noEmbedding = { ...components, cosine: { value: null, part: null, weight: 0.5, min: 0.5, ok: true } }
     render(<MatchBreakdown match={makeMatch({ components: noEmbedding })} />)
 
-    expect(screen.queryByText(/Semantic fit/)).not.toBeInTheDocument()
-    expect(screen.getByText('No semantic score for this match: it was scored on skills and keywords.')).toBeInTheDocument()
+    expect(screen.queryByText(/Fit by meaning/)).not.toBeInTheDocument()
+    expect(screen.getByText('Not scored on meaning for this match: it was scored on skills and words.')).toBeInTheDocument()
   })
 })

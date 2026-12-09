@@ -87,7 +87,7 @@ function SearchIdeas({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div className="rounded-[14px] border border-line bg-surface px-5 py-5">
       <p className="flex items-center gap-2 text-[15px] font-semibold text-fg"><Sparkles className="size-4 text-accent" /> Search every indexed job</p>
-      <p className="mt-1 text-[13.5px] text-muted">Keywords and plain language both work. All results fuses full-text and semantic retrieval; the other tabs use one each.</p>
+      <p className="mt-1 text-[13.5px] text-muted">Keywords and plain language both work. All results matches by words and by meaning; the other two tabs use one each.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {ideas.map((idea) => (
           <button key={idea} type="button" onClick={() => onPick(idea)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-[13px] text-fg-2 transition-colors hover:border-accent/40 hover:text-fg">
@@ -103,8 +103,8 @@ function SearchIdeas({ onPick }: { onPick: (q: string) => void }) {
 function degradedNotice(mode: SearchMode, reason: string | null): string {
   const why = reason === 'embeddings_disabled' ? 'embeddings are switched off' : 'the query could not be embedded'
   return mode === 'semantic'
-    ? `Semantic search is unavailable right now (${why}), so this tab has no results. Try All results or Keyword.`
-    : `Semantic search is unavailable right now (${why}), so these are keyword results only.`
+    ? `Matching by meaning is unavailable right now (${why}), so this tab has no results. Try All results or Words.`
+    : `Matching by meaning is unavailable right now (${why}), so these results match words only.`
 }
 
 export default function DiscoverPage() {
@@ -156,8 +156,8 @@ export default function DiscoverPage() {
           className="border-b border-line"
           items={[
             { value: 'all', label: 'All results', icon: <Sparkles className="size-4" />, count: tabCount('all') },
-            { value: 'keyword', label: 'Keyword', icon: <TextSearch className="size-4" />, count: tabCount('keyword') },
-            { value: 'semantic', label: 'Semantic', icon: <Sparkles className="size-4" />, count: tabCount('semantic') },
+            { value: 'keyword', label: 'Words', icon: <TextSearch className="size-4" />, count: tabCount('keyword') },
+            { value: 'semantic', label: 'Meaning', icon: <Sparkles className="size-4" />, count: tabCount('semantic') },
           ]}
         />
         <SearchBar key={q} initial={q} onSubmit={search} />

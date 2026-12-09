@@ -24,7 +24,7 @@ export interface JobCardProps {
   index?: number
 }
 
-const MATCHED_BY_LABEL: Record<MatchedBy, string> = { text: 'Keyword', vector: 'Semantic', both: 'Keyword + semantic' }
+const MATCHED_BY_LABEL: Record<MatchedBy, string> = { text: 'Matches words', vector: 'Matches meaning', both: 'Matches words and meaning' }
 
 function jobTags(job: Job): string[] {
   const ex = job.extracted

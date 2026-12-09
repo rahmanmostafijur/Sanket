@@ -393,7 +393,7 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
           </div>
         </Section>
 
-        <Section title="What you are looking for" description="A short note on the roles you want improves semantic matching.">
+        <Section title="What you are looking for" description="A short note on the roles you want helps Sanket match by meaning.">
           <Filled label="From career profile" on={filled.has('profile.summary')}>
             <Field label="What you are looking for" htmlFor={ids.summary} fieldKey="profile.summary" error={error('summary')} hint={`${form.summary.length} / ${LIMITS.summary} characters. The roles, domains and setup you want next.`}>
               <Textarea id={ids.summary} value={form.summary} maxLength={LIMITS.summary} aria-invalid={Boolean(error('summary'))} onChange={(e) => set('summary', e.target.value)} placeholder="Senior backend roles in Python, remote or hybrid in Berlin…" />

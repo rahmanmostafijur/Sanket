@@ -1,6 +1,6 @@
 import { CONTACT_PATH } from '@/components/layout/publicLinks'
 import { JOB_SOURCES, REMOTIVE_SOURCE_ID, type JobSource } from './sources'
-import { ExternalLink, PageLink, PageSection, ReadingPage, Todo } from './ReadingPage'
+import { ExternalLink, PageLink, PageSection, ReadingPage } from './ReadingPage'
 
 const STEPS = [
   {
@@ -71,11 +71,6 @@ export default function AboutPage() {
   return (
     <ReadingPage title="About Sanket" intro="Sanket is a free job-matching tool. It collects remote and public job postings in one place and shows you the ones that fit your skills.">
       <HowItWorks />
-      <PageSection title="Who built this">
-        <p>
-          <Todo>write a few sentences about who you are and why you built Sanket.</Todo>
-        </p>
-      </PageSection>
       <DataSources />
       <PageSection title="Questions">
         <p>

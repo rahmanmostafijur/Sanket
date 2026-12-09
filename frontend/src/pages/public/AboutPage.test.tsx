@@ -16,12 +16,6 @@ describe('AboutPage', () => {
     expect(screen.getByText(/Every job links to its original listing/)).toBeInTheDocument()
   })
 
-  it('leaves the owner a placeholder for who built it', () => {
-    renderAbout()
-
-    expect(screen.getByText('[TODO owner: write a few sentences about who you are and why you built Sanket.]')).toBeInTheDocument()
-  })
-
   it('credits every source with a link that opens in a new tab without an opener', () => {
     renderAbout()
 

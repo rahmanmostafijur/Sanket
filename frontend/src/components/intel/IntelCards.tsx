@@ -117,32 +117,15 @@ export function ProfileMatchCard({ profile, best, className }: { profile: Profil
   )
 }
 
-/** Decorative preview only: no numbers, nothing that reads as real data. */
+/** Says plainly that there are no market insights: no chart and no numbers that could read as real data. */
 export function QuickInsightsCard({ className }: { className?: string }) {
   return (
     <Card className={cn('overflow-hidden p-5', className)}>
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-[15.5px] font-semibold text-fg">
-          <ChartNoAxesColumn className="size-5 text-accent" />
-          Quick Insights
-        </h2>
-        <span className="rounded-full border border-line-strong px-2 py-0.5 text-[11px] text-fg-2">Coming Soon</span>
-      </div>
-      <p className="mt-3 text-[13.5px] leading-relaxed text-muted">Salary trends, top roles and market insights.</p>
-      <svg viewBox="0 0 260 80" className="mt-4 h-20 w-full" aria-hidden>
-        <defs>
-          <linearGradient id="insight-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.18" />
-            <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M4 66 L34 50 L58 58 L92 44 L120 30 L148 36 L176 20 L206 30 L232 14 L256 6 L256 80 L4 80 Z" fill="url(#insight-fill)" />
-        <path d="M4 66 L34 50 L58 58 L92 44 L120 30 L148 36 L176 20 L206 30 L232 14 L256 6" fill="none" stroke="var(--color-accent)" strokeWidth="2" strokeLinejoin="round" opacity="0.85" />
-        {[[34, 50], [58, 58], [92, 44], [120, 30], [148, 36], [176, 20], [206, 30], [232, 14], [256, 6]].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill="#0f1722" stroke="var(--color-accent)" strokeWidth="1.6" />
-        ))}
-      </svg>
-      <p className="mt-1 text-[11px] text-subtle">Preview. Salary analytics are not available yet.</p>
+      <h2 className="flex items-center gap-2 text-[15.5px] font-semibold text-fg">
+        <ChartNoAxesColumn className="size-5 text-accent" />
+        Quick Insights
+      </h2>
+      <p className="mt-3 text-[13.5px] leading-relaxed text-muted">Salary insights are not available yet.</p>
     </Card>
   )
 }

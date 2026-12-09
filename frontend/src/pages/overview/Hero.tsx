@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ArrowRight, Search, SlidersHorizontal } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
 import { cn } from '@/lib/cn'
@@ -93,11 +93,12 @@ export function HeroSearch({ onSearch, onToggleFilters, filtersActive = false }:
         />
         <button
           type="submit"
+          aria-label="Search"
           disabled={!value.trim()}
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[13.5px] font-semibold text-accent-ink transition-[background,opacity] hover:bg-accent-strong disabled:opacity-60"
         >
-          <span className="hidden sm:inline">AI Search</span>
-          <Sparkles className="size-4" />
+          <span className="hidden sm:inline">Search</span>
+          <ArrowRight className="size-4" />
         </button>
         {onToggleFilters ? (
           <button

@@ -41,12 +41,7 @@ export function PageLink({ to, children }: { to: string; children: ReactNode }) 
   )
 }
 
-/** A gap the owner still has to fill in. The text is one string so it reads, and can be found, as written. */
-export function Todo({ children }: { children: string }) {
-  return <span className="rounded bg-amber/10 px-1 text-amber">{`[TODO owner: ${children}]`}</span>
-}
-
-export const DRAFT_NOTE = 'This is a draft. The parts marked [TODO owner] still have to be completed.'
+export const DRAFT_NOTE = 'This is a draft. Some details, such as who runs Sanket, are still to be added.'
 
 /** Shown at the top of a legal page for as long as it has gaps. */
 export function DraftNote() {

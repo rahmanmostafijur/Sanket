@@ -117,7 +117,7 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
           </>
         ) : (
           <p className="mt-2 text-[14px] leading-relaxed text-fg-2">
-            Sanket has no description for this posting, only the structured details extracted from it. The full description, responsibilities and how to apply are on the original listing at {source}.
+            Sanket has no description for this posting, only the details it could read from it. The full description, responsibilities and how to apply are on the original listing at {source}.
           </p>
         )}
         {url ? (
@@ -146,9 +146,9 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
         {ex?.skills.length ? (
           <div className="mt-3 flex flex-wrap gap-2">{ex.skills.map((skill) => <Chip key={skill} className="h-7 px-3 text-[13px]">{skill}</Chip>)}</div>
         ) : (
-          <p className="mt-2 text-[13.5px] text-muted">No skills were extracted from this posting.</p>
+          <p className="mt-2 text-[13.5px] text-muted">No skills are listed for this posting.</p>
         )}
-        {ex === null ? <p className="mt-3 text-[13px] text-subtle">This posting has not been through extraction yet, so its details are limited.</p> : null}
+        {ex === null ? <p className="mt-3 text-[13px] text-subtle">Sanket has not read the details of this posting yet, so some information is missing.</p> : null}
       </section>
     </div>
   )
