@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
 import { Footer } from '@/components/layout/Footer'
+import { SkipLink } from '@/components/layout/SkipLink'
 import { Toaster } from '@/components/ui/Toaster'
 import { Card } from '@/components/ui/primitives'
 import { cn } from '@/lib/cn'
@@ -17,7 +18,8 @@ interface AuthCardProps {
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <main className="grid flex-1 place-items-center px-4 py-10">
+      <SkipLink />
+      <main id="main" tabIndex={-1} className="grid flex-1 place-items-center px-4 py-10 focus:outline-none">
         <div className="w-full max-w-sm space-y-4">
           <Card className={cn('flex w-full flex-col gap-6 overflow-hidden pt-6', footer ? null : 'pb-6')}>
             <div className="grid justify-items-center gap-4 px-6 text-center">
