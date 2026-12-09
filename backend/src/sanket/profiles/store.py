@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import Connection, case, delete, func, null, select, text, update
@@ -241,19 +242,33 @@ def reset_failed_embedding(
     return bool(conn.execute(stmt).rowcount)
 
 
-def claim_retry(conn: Connection, profile_id: int) -> bool:
-    """Take the profile's retry lock for the rest of the transaction. True when this call holds
-    it and must do the retry; False when another call holds it, after waiting (a few seconds at
-    most) for that call to finish, so the caller can answer from what it left."""
+class Claim(StrEnum):
+    HELD = "held"  # nobody else was retrying: this call holds the lock
+    WAITED = "waited"  # another call was; it has finished, and this call now holds the lock
+    BUSY = "busy"  # another call still holds the lock after the wait; this call holds nothing
+
+
+def claim_retry(conn: Connection, profile_id: int) -> Claim:
+    """Take the profile's retry lock for the rest of the transaction. When another call holds it,
+    wait (a few seconds at most) for that call to finish and take it over: the caller then holds
+    the lock and can tell from the profile what the other call did (`stamp_retry`)."""
     key = func.hashtext(f"profile-retry:{profile_id}")
     if conn.execute(select(func.pg_try_advisory_xact_lock(key))).scalar_one():
-        return True
+        return Claim.HELD
     conn.execute(text(f"SET LOCAL lock_timeout = '{RETRY_LOCK_WAIT_MS}ms'"))
     try:
         conn.execute(select(func.pg_advisory_xact_lock(key)))
     except OperationalError:  # still held: whoever holds it is slow, and is doing the work
         conn.rollback()
-    return False
+        return Claim.BUSY
+    return Claim.WAITED
+
+
+def stamp_retry(conn: Connection, profile_id: int) -> None:
+    """Move `updated_at` forward once a retry has queued its work. A call that waited for the
+    lock compares it with what it read before waiting: moved means the other call got its work
+    queued (the stamp is committed with the lock released), unmoved means it did not."""
+    conn.execute(update(Profile).where(Profile.id == profile_id).values(updated_at=_next_version()))
 
 
 def mark_matched(

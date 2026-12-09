@@ -5,6 +5,7 @@ concurrent retries against a real Redis, where RQ keeps a dead letter under the 
 `test_retry_dead_letter.py`.
 """
 
+import threading
 from datetime import datetime
 from typing import Any
 
@@ -13,7 +14,12 @@ from sqlalchemy import Engine, select
 
 from sanket.models import EmbeddingStatus, Profile
 from sanket.profiles import service
-from sanket.profiles.store import claim_retry, mark_embedding, reset_failed_embedding
+from sanket.profiles.store import (
+    Claim,
+    claim_retry,
+    mark_embedding,
+    reset_failed_embedding,
+)
 from sanket.queue.base import EnqueueResult
 from sanket.queue.memory import InMemoryTaskQueue
 from sanket.queue.tasks import TASK_EMBED_PROFILE, TASK_MATCH_PROFILE
@@ -208,8 +214,135 @@ def test_the_retry_lock_is_released_with_the_transaction(clean_db: Engine) -> No
     profile = failed_profile(clean_db)
 
     with clean_db.connect() as first:
-        assert claim_retry(first, profile.id)
+        assert claim_retry(first, profile.id) is Claim.HELD
         first.rollback()
     with clean_db.connect() as second:
-        assert claim_retry(second, profile.id)
+        assert claim_retry(second, profile.id) is Claim.HELD
         second.rollback()
+
+
+# --- the retry that lost the race --------------------------------------------------------------
+
+
+class DownForTheFirstCaller(GatedQueue):
+    """A queue that holds the first caller in `enqueue` until released and then fails every
+    enqueue that caller makes, while any other caller's enqueues go through."""
+
+    def __init__(self, inner: Any) -> None:
+        super().__init__(inner)
+        self.first_caller: int | None = None
+        self.failed: list[str] = []
+
+    def enqueue(
+        self,
+        task_name: str,
+        payload: Any,
+        key: str | None = None,
+        delay: Any = None,
+    ) -> EnqueueResult:
+        with self._lock:
+            if self.first_caller is None:
+                self.first_caller = threading.get_ident()
+                first = True
+            else:
+                first = threading.get_ident() == self.first_caller
+        if not first:
+            return super().enqueue(task_name, payload, key, delay)
+        if not self.entered.is_set():
+            self.entered.set()
+            assert self.release.wait(10), "the test never released the queue"
+        self.failed.append(task_name)
+        raise ConnectionError("redis went away")
+
+
+def test_a_retry_that_lost_the_race_does_the_retry_itself_when_the_winner_queued_nothing(
+    clean_db: Engine,
+) -> None:
+    profile = failed_profile(clean_db)
+    queue = DownForTheFirstCaller(InMemoryTaskQueue())
+    winner: list[Any] = []
+    loser: list[Any] = []
+
+    def retry() -> Any:
+        return service.retry_matching(OWNER, profile.id, queue=queue, db_engine=clean_db)
+
+    one = call_in_thread(retry, winner)
+    assert queue.entered.wait(5), "the first retry never reached the queue"
+    two = call_in_thread(retry, loser)
+    two.join(0.5)
+    assert two.is_alive(), "the second retry did not wait for the first"
+
+    queue.release.set()
+    one.join(10)
+    two.join(10)
+
+    assert not one.is_alive() and not two.is_alive()
+    assert isinstance(winner[0], service.MatchingUnavailableError)  # it told its caller
+    assert type(loser[0]).__name__ == "ProfileRow"  # and the loser queued the work itself
+    assert loser[0].embedding_status == EmbeddingStatus.PENDING
+    assert queue.failed == [TASK_EMBED_PROFILE, TASK_MATCH_PROFILE]
+    assert queue.inner.health().depth == 2  # the embedding and the matching, once each
+    assert state_of(clean_db, profile.id)[0] == EmbeddingStatus.PENDING
+
+
+def test_a_retry_that_lost_the_race_answers_without_queueing_when_the_winner_succeeded(
+    clean_db: Engine,
+) -> None:
+    profile = failed_profile(clean_db)
+    gated = GatedQueue(InMemoryTaskQueue())
+    answers: list[Any] = []
+
+    def retry() -> Any:
+        return service.retry_matching(OWNER, profile.id, queue=gated, db_engine=clean_db)
+
+    one = call_in_thread(retry, answers)
+    assert gated.entered.wait(5)
+    two = call_in_thread(retry, answers)
+    two.join(0.5)
+    gated.release.set()
+    one.join(10)
+    two.join(10)
+
+    assert [type(a).__name__ for a in answers] == ["ProfileRow", "ProfileRow"]
+    assert gated.calls.count("enqueue:" + TASK_EMBED_PROFILE) == 1
+    assert gated.calls.count("enqueue:" + TASK_MATCH_PROFILE) == 1
+
+
+def test_a_loser_whose_winner_queued_nothing_and_whose_own_retry_fails_says_so(
+    clean_db: Engine,
+) -> None:
+    profile = failed_profile(clean_db)
+
+    class AlwaysDown(DownForTheFirstCaller):
+        def enqueue(self, *args: Any, **kwargs: Any) -> EnqueueResult:
+            if not self.entered.is_set():
+                return super().enqueue(*args, **kwargs)
+            raise ConnectionError("redis is still down")
+
+    queue = AlwaysDown(InMemoryTaskQueue())
+    results: list[Any] = []
+
+    def retry() -> Any:
+        return service.retry_matching(OWNER, profile.id, queue=queue, db_engine=clean_db)
+
+    one = call_in_thread(retry, results)
+    assert queue.entered.wait(5)
+    two = call_in_thread(retry, results)
+    two.join(0.5)
+    queue.release.set()
+    one.join(10)
+    two.join(10)
+
+    assert [type(r) for r in results] == [service.MatchingUnavailableError] * 2
+    assert state_of(clean_db, profile.id)[0] == EmbeddingStatus.FAILED
+
+
+def test_a_successful_retry_moves_updated_at_so_that_a_waiting_call_can_tell(
+    clean_db: Engine,
+) -> None:
+    profile = failed_profile(clean_db)
+    before = state_of(clean_db, profile.id)[2]
+
+    service.retry_matching(OWNER, profile.id, queue=InMemoryTaskQueue(), db_engine=clean_db)
+
+    assert state_of(clean_db, profile.id)[2] > before
