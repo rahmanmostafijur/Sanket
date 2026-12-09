@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router'
 import type { Match } from '@/api/types'
 import { LiveFeedCard, ProfileMatchCard, QuickInsightsCard } from '@/components/intel/IntelCards'
 import { FilterChips, type SortKey } from '@/components/jobs/FilterChips'
-import { FilterPanel } from '@/components/jobs/FilterPanel'
+import { FilterButton } from '@/components/jobs/FilterButton'
 import { JobCard, JobCardSkeleton } from '@/components/jobs/JobCard'
 import { MatchingProfileBanner } from '@/components/jobs/MatchingProfileBanner'
 import { CheckAgain } from '@/components/match/CheckAgain'
@@ -16,7 +16,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States'
 import { Segmented, UnderlineTabs } from '@/components/ui/Tabs'
 import { compareMatches } from '@/features/match/rank'
 import { DELAYED_NOTE, isDelayed, isPreparing, PREPARING_NOTE } from '@/features/match/status'
-import { activeFilterCount, EMPTY_FILTERS, filtersToApi, filtersToParams, matchesFilters, type JobFilters } from '@/features/jobs/filters'
+import { EMPTY_FILTERS, filtersToApi, filtersToParams, matchesFilters, type JobFilters } from '@/features/jobs/filters'
 import { useActiveProfile, useJobList, useMatches, useMe } from '@/hooks/data'
 import { useIsGuest } from '@/lib/auth'
 import { cn } from '@/lib/cn'
@@ -90,7 +90,6 @@ export default function OverviewPage() {
   const [pickedSort, setSort] = useState<SortKey | null>(null)
   const sort: SortKey = browseOnly ? 'newest' : (pickedSort ?? 'match')
   const [tab, setTab] = useState<ModeTab>('all')
-  const [showPanel, setShowPanel] = useState(false)
   // The getting-started card and the matching-profile banner say the same thing, so the banner waits until the card is dismissed.
   const [onboardingOpen, setOnboardingOpen] = useState(shouldShowOnboarding)
 
@@ -120,7 +119,7 @@ export default function OverviewPage() {
       <div className="min-w-0 space-y-6">
         <section className="space-y-4 pt-2">
           <HeroHeading greeting={greeting()} name={name} />
-          <HeroSearch onSearch={search} onToggleFilters={() => setShowPanel((v) => !v)} filtersActive={showPanel || activeFilterCount(filters) > 0} />
+          <HeroSearch onSearch={search} />
           {browseOnly ? (
             <FilterChips filters={filters} onChange={setFilters} sort="newest" onSortChange={setSort} sortOptions={['newest']} />
           ) : (
@@ -152,73 +151,68 @@ export default function OverviewPage() {
                 { value: 'hybrid', label: 'Hybrid', count: counts.hybrid },
               ]}
             />
-            <Segmented<ResultsView>
-              id="overview-view"
-              value={view}
-              onChange={setView}
-              className="mb-2 hidden sm:inline-flex"
-              items={[
-                { value: 'grid', label: <span className="sr-only">Grid view</span>, icon: <LayoutGrid /> },
-                { value: 'list', label: <span className="sr-only">List view</span>, icon: <List /> },
-              ]}
-            />
+            <div className="mb-2 flex shrink-0 items-center gap-2">
+              <FilterButton filters={filters} onChange={setFilters} jobs={withJob.map((m) => m.job)} />
+              <Segmented<ResultsView>
+                id="overview-view"
+                value={view}
+                onChange={setView}
+                className="hidden sm:inline-flex"
+                items={[
+                  { value: 'grid', label: <span className="sr-only">Grid view</span>, icon: <LayoutGrid /> },
+                  { value: 'list', label: <span className="sr-only">List view</span>, icon: <List /> },
+                ]}
+              />
+            </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[212px_minmax(0,1fr)]">
-            <FilterPanel
-              filters={filters}
-              onChange={setFilters}
-              jobs={withJob.map((m) => m.job)}
-              className={cn('self-start lg:sticky lg:top-[100px]', showPanel ? 'block' : 'hidden lg:block')}
-            />
-            <div className="min-w-0">
-              {error ? (
-                <ErrorState error={error} onRetry={() => void matchesQuery.refetch()} className="rounded-[14px] border border-line bg-surface" />
-              ) : loading ? (
-                <div className="space-y-4">{[0, 1, 2].map((i) => <JobCardSkeleton key={i} />)}</div>
-              ) : !profile ? null : shown.length === 0 ? (
-                <EmptyState
-                  className="rounded-[14px] border border-line bg-surface"
-                  icon={<SearchX />}
-                  title={withJob.length === 0 ? (isPreparing(profile) ? 'Preparing your matches' : isDelayed(profile) ? 'Matching is delayed' : 'No matches yet') : 'No matches for these filters'}
-                  description={
-                    withJob.length === 0
-                      ? isPreparing(profile)
-                        ? PREPARING_NOTE
-                        : isDelayed(profile)
-                        ? DELAYED_NOTE
-                        : profile.embedding_status === 'ready'
-                        ? 'Matches appear as new jobs are indexed and fit your profile. Meanwhile, search all jobs.'
-                        : 'Your profile is being prepared for matching. Matches appear once it is ready.'
-                      : 'Loosen the filters to see more of your matches.'
-                  }
-                  action={
-                    withJob.length === 0 ? (
-                      <>
-                        {isDelayed(profile) ? <RetryMatching profileId={profile.id} /> : null}
-                        <CheckAgain profile={profile} withNote />
-                        <Button onClick={() => navigate('/discover')}>Discover jobs</Button>
-                      </>
-                    ) : (
-                      <Button onClick={() => { setFilters(EMPTY_FILTERS); setTab('all') }}>Reset filters</Button>
-                    )
-                  }
-                />
-              ) : (
-                <div className={cn(view === 'grid' ? 'grid grid-cols-1 gap-4 md:grid-cols-2' : 'space-y-4')}>
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    {shown.slice(0, 30).map((m, index) => (
-                      <JobCard key={m.id} job={m.job} match={m} variant={view} index={index} />
-                    ))}
-                  </AnimatePresence>
-                </div>
-              )}
-              {shown.length > 30 ? (
-                <div className="mt-5 text-center">
-                  <Button variant="outline" onClick={() => navigate('/live')}>See all {shown.length} matches</Button>
-                </div>
-              ) : null}
-            </div>
+          <div className="mt-5 min-w-0">
+            {error ? (
+              <ErrorState error={error} onRetry={() => void matchesQuery.refetch()} className="rounded-[14px] border border-line bg-surface" />
+            ) : loading ? (
+              <div className="space-y-4">{[0, 1, 2].map((i) => <JobCardSkeleton key={i} />)}</div>
+            ) : !profile ? null : shown.length === 0 ? (
+              <EmptyState
+                className="rounded-[14px] border border-line bg-surface"
+                icon={<SearchX />}
+                title={withJob.length === 0 ? (isPreparing(profile) ? 'Preparing your matches' : isDelayed(profile) ? 'Matching is delayed' : 'No matches yet') : 'No matches for these filters'}
+                description={
+                  withJob.length === 0
+                    ? isPreparing(profile)
+                      ? PREPARING_NOTE
+                      : isDelayed(profile)
+                      ? DELAYED_NOTE
+                      : profile.embedding_status === 'ready'
+                      ? 'Matches appear as new jobs are indexed and fit your profile. Meanwhile, search all jobs.'
+                      : 'Your profile is being prepared for matching. Matches appear once it is ready.'
+                    : 'Loosen the filters to see more of your matches.'
+                }
+                action={
+                  withJob.length === 0 ? (
+                    <>
+                      {isDelayed(profile) ? <RetryMatching profileId={profile.id} /> : null}
+                      <CheckAgain profile={profile} withNote />
+                      <Button onClick={() => navigate('/discover')}>Discover jobs</Button>
+                    </>
+                  ) : (
+                    <Button onClick={() => { setFilters(EMPTY_FILTERS); setTab('all') }}>Reset filters</Button>
+                  )
+                }
+              />
+            ) : (
+              <div className={cn(view === 'grid' ? 'grid grid-cols-1 gap-4 md:grid-cols-2' : 'space-y-4')}>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {shown.slice(0, 30).map((m, index) => (
+                    <JobCard key={m.id} job={m.job} match={m} variant={view} index={index} />
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
+            {shown.length > 30 ? (
+              <div className="mt-5 text-center">
+                <Button variant="outline" onClick={() => navigate('/live')}>See all {shown.length} matches</Button>
+              </div>
+            ) : null}
           </div>
         </section>}
       </div>

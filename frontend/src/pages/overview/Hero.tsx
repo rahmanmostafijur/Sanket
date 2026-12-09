@@ -1,4 +1,4 @@
-import { ArrowRight, Search, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, Search } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
 import { cn } from '@/lib/cn'
@@ -20,11 +20,9 @@ export function HeroHeading({ greeting, name }: HeroHeadingProps) {
 
 interface HeroSearchProps {
   onSearch: (query: string) => void
-  onToggleFilters?: () => void
-  filtersActive?: boolean
 }
 
-export function HeroSearch({ onSearch, onToggleFilters, filtersActive = false }: HeroSearchProps) {
+export function HeroSearch({ onSearch }: HeroSearchProps) {
   const [value, setValue] = useState('')
   const [focused, setFocused] = useState(false)
   const submit = (event: FormEvent) => {
@@ -59,17 +57,6 @@ export function HeroSearch({ onSearch, onToggleFilters, filtersActive = false }:
           <span className="hidden sm:inline">Search</span>
           <ArrowRight className="size-4" />
         </button>
-        {onToggleFilters ? (
-          <button
-            type="button"
-            onClick={onToggleFilters}
-            aria-label="Show filters"
-            aria-pressed={filtersActive}
-            className={cn('grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-elevated', filtersActive ? 'text-accent' : 'text-fg-2')}
-          >
-            <SlidersHorizontal className="size-5" />
-          </button>
-        ) : null}
       </motion.div>
     </form>
   )
