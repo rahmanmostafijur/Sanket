@@ -180,8 +180,10 @@ function MatchingProfiles({ draft }: { draft: MatchingDraft | null }) {
   const onDraftDone = () => {
     if (draft) navigate(location.pathname, { replace: true, state: null })
   }
-  // A new key per profile version resets the form to what is stored.
-  return <ProfileEditor key={editing ? `${editing.id}:${editing.updated_at}` : 'new'} headline={me.data?.headline ?? ''} profile={profile} profiles={profiles} creating={creatingNow} hasSaved={hasSaved} setCreating={setCreating} draft={draft} onDraftDone={onDraftDone} />
+  // A new key whenever what is stored changes resets the form to it. It is made from the stored
+  // fields, not from `updated_at`: that also moves when a worker finishes the embedding or a retry
+  // is queued, and the form must keep what is being typed then.
+  return <ProfileEditor key={editing ? `${editing.id}:${JSON.stringify(toWrite(editing))}` : 'new'} headline={me.data?.headline ?? ''} profile={profile} profiles={profiles} creating={creatingNow} hasSaved={hasSaved} setCreating={setCreating} draft={draft} onDraftDone={onDraftDone} />
 }
 
 function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCreating, draft, onDraftDone }: EditorProps) {
