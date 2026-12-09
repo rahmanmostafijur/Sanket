@@ -1,6 +1,8 @@
 import { apiRequest, buildUrl, type ApiConfig } from './client'
 import type {
   AccessToken,
+  AskMessage,
+  AskResponse,
   Career,
   CareerListInputs,
   CareerListKey,
@@ -62,6 +64,11 @@ export function changePassword(config: ApiConfig, currentPassword: string, newPa
 /** The signed-in account; a 404 means the credential is not an account (API key). */
 export function getMe(config: ApiConfig, signal?: AbortSignal): Promise<Me> {
   return apiRequest(config, '/me', { signal })
+}
+
+/** Asks Sanket a question; `history` holds the earlier messages of the conversation (at most 10). */
+export function askSanket(config: ApiConfig, message: string, history: AskMessage[]): Promise<AskResponse> {
+  return apiRequest(config, '/ask', { method: 'POST', body: { message, history } })
 }
 
 /** The account's deadline reminder setting; a 404 means the credential is not an account. */

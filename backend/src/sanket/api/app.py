@@ -29,6 +29,7 @@ from sanket.api.limits import RateLimit
 from sanket.api.middleware import RequestContextMiddleware
 from sanket.api.routers import account_data as account_data_router
 from sanket.api.routers import accounts as accounts_router
+from sanket.api.routers import ask as ask_router
 from sanket.api.routers import auth as auth_router
 from sanket.api.routers import career as career_router
 from sanket.api.routers import contact as contact_router
@@ -41,6 +42,7 @@ from sanket.api.routers import password as password_router
 from sanket.api.routers import profiles as profiles_router
 from sanket.api.routers import saved as saved_router
 from sanket.api.routers import search as search_router
+from sanket.ask.model import AskModel, GeminiAskModel
 from sanket.auth.authenticator import authenticator_from_settings
 from sanket.auth.stream_token import StreamTokens
 from sanket.config import Settings
@@ -102,6 +104,13 @@ def _metrics_token(config: Settings) -> str | None:
     return config.metrics_token.get_secret_value() if config.metrics_token else None
 
 
+def ask_model_from_settings(config: Settings) -> AskModel | None:
+    """The model behind Ask Sanket, or None without an API key."""
+    if config.gemini_api_key is None:
+        return None
+    return GeminiAskModel(config.gemini_api_key, config.gemini_model)
+
+
 def create_app(
     settings: Settings | None = None,
     db_engine: Engine | None = None,
@@ -112,6 +121,7 @@ def create_app(
     feed_redis: RedisFactory | None | _UseSettings = USE_SETTINGS,
     llm_client: LlmClient | None | _UseSettings = USE_SETTINGS,
     mailer: Mailer | None | _UseSettings = USE_SETTINGS,
+    ask_model: AskModel | None | _UseSettings = USE_SETTINGS,
 ) -> FastAPI:
     config = settings or default_settings
     check_api(config)
@@ -161,6 +171,9 @@ def create_app(
         llm_client=cv_client_from_settings(config)
         if isinstance(llm_client, _UseSettings)
         else llm_client,
+        ask_model=ask_model_from_settings(config)
+        if isinstance(ask_model, _UseSettings)
+        else ask_model,
         rate_limits=limits_from_settings(config),
         readiness=ReadinessProbe(
             checks_from_settings(config, engine_in_use), config.readyz_timeout_seconds
@@ -180,6 +193,7 @@ def create_app(
     app.include_router(me_router.router, dependencies=standard)
     app.include_router(career_router.router, dependencies=standard)
     app.include_router(cv_router.router, dependencies=standard)
+    app.include_router(ask_router.router, dependencies=standard)
     app.include_router(profiles_router.router, dependencies=standard)
     app.include_router(saved_router.router, dependencies=standard)
     app.include_router(auth_router.router, dependencies=standard)

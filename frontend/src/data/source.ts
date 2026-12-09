@@ -1,6 +1,8 @@
 import type { ApiConfig } from '@/api/client'
 import * as api from '@/api/endpoints'
 import type {
+  AskMessage,
+  AskResponse,
   Career,
   CareerListInputs,
   CareerListKey,
@@ -26,6 +28,7 @@ import type {
 export interface DataSource {
   health: (signal?: AbortSignal) => Promise<void>
   getMe: (signal?: AbortSignal) => Promise<Me>
+  ask: (message: string, history: AskMessage[]) => Promise<AskResponse>
   getReminders: (signal?: AbortSignal) => Promise<DeadlineReminders>
   saveReminders: (reminders: DeadlineReminders) => Promise<DeadlineReminders>
   getCareer: (signal?: AbortSignal) => Promise<Career>
@@ -62,6 +65,7 @@ export function apiSource(config: ApiConfig): DataSource {
       await api.getHealth(config, signal)
     },
     getMe: (signal) => api.getMe(config, signal),
+    ask: (message, history) => api.askSanket(config, message, history),
     getReminders: (signal) => api.getReminders(config, signal),
     saveReminders: (reminders) => api.saveReminders(config, reminders),
     getCareer: (signal) => api.getCareer(config, signal),

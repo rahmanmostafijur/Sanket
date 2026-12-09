@@ -310,6 +310,18 @@ export interface DeadlineReminders {
   days_before: number
 }
 
+/** One earlier message of an Ask Sanket conversation, sent back with the next question. */
+export interface AskMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+/** The answer to a question: text with job links as `[text](/jobs/ID)`, and the jobs it links. */
+export interface AskResponse {
+  answer: string
+  jobs: Job[]
+}
+
 export type Availability = 'immediately' | 'within_one_month' | 'open_to_offers' | 'not_looking'
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert'
 export type LanguageProficiency = 'basic' | 'conversational' | 'fluent' | 'native'

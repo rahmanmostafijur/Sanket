@@ -243,6 +243,10 @@ class Settings(BaseSettings):
     # POST /cv/import, per window and per signed-in owner: each call costs a model request.
     # Like the sign-in limits it applies even with RATE_LIMIT_ENABLED=false.
     rate_limit_cv_requests: int = Field(default=5, ge=1)
+    # Questions to Ask Sanket per window: per signed-in person, and (stricter) per client address
+    # for a visitor with no account. Each one is several calls to the language model provider.
+    rate_limit_ask_requests: int = Field(default=10, ge=1)
+    rate_limit_ask_guest_requests: int = Field(default=3, ge=1)
     # POST /profiles/{id}/retry-matching, per window and per signed-in owner: each call queues
     # an embedding request. Like the sign-in limits it applies even with RATE_LIMIT_ENABLED=false.
     rate_limit_retry_matching_requests: int = Field(default=5, ge=1)
