@@ -51,14 +51,18 @@ interface SwitchProps {
 
 export function SwitchRow({ checked, onCheckedChange, label, description, disabled }: SwitchProps) {
   const id = useId()
+  const labelId = `${id}-label`
+  const descriptionId = `${id}-description`
   return (
     <div className="flex items-start justify-between gap-6 py-3.5">
       <label htmlFor={id} className="min-w-0 cursor-pointer">
-        <span className="block text-body font-medium text-fg">{label}</span>
-        {description ? <span className="mt-0.5 block text-label leading-relaxed text-muted">{description}</span> : null}
+        <span id={labelId} className="block text-body font-medium text-fg">{label}</span>
+        {description ? <span id={descriptionId} className="mt-0.5 block text-label leading-relaxed text-muted">{description}</span> : null}
       </label>
       <SwitchPrimitive.Root
         id={id}
+        aria-labelledby={labelId}
+        aria-describedby={description ? descriptionId : undefined}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
