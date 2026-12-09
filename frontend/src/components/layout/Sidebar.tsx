@@ -157,7 +157,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps) {
         className={cn('flex h-full shrink-0 flex-col bg-sidebar', !inDrawer && 'border-r border-line')}
       >
         <div className={cn('flex h-[88px] items-center px-6', collapsed && 'justify-center px-0')}>
-          <NavLink to="/" onClick={onNavigate} aria-label="Sanket home">
+          <NavLink to="/" onClick={onNavigate} aria-label="Sanket home" className="flex min-h-10 items-center">
             <Logo collapsed={collapsed} />
           </NavLink>
         </div>

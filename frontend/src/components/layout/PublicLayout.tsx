@@ -14,7 +14,7 @@ function MinimalShell() {
     <div className="flex min-h-dvh flex-col bg-bg">
       <SkipLink />
       <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-6 lg:px-10">
-        <Link to="/" aria-label="Sanket home">
+        <Link to="/" aria-label="Sanket home" className="flex min-h-10 items-center sm:min-h-0">
           <Logo />
         </Link>
         <Link

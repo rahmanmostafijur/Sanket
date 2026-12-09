@@ -35,7 +35,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
         aria-pressed={visible}
         title={label}
         onClick={() => setVisible((current) => !current)}
-        className="absolute right-1 top-1"
+        className="absolute right-0 top-0 size-10 sm:right-1 sm:top-1 sm:size-8"
       >
         {visible ? <EyeOff /> : <Eye />}
       </Button>

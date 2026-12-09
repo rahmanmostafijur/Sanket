@@ -21,7 +21,7 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
         <div className="w-full max-w-sm space-y-4">
           <Card className={cn('flex w-full flex-col gap-6 overflow-hidden pt-6', footer ? null : 'pb-6')}>
             <div className="grid justify-items-center gap-4 px-6 text-center">
-              <Link to="/" aria-label="Sanket home" rel="noreferrer">
+              <Link to="/" aria-label="Sanket home" rel="noreferrer" className="flex min-h-10 items-center">
                 <Logo />
               </Link>
               <h1 className="text-heading font-semibold leading-snug text-fg">{title}</h1>

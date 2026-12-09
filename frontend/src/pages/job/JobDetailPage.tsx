@@ -274,7 +274,7 @@ export default function JobDetailPage() {
 
   return (
     <div className="mx-auto max-w-[1180px] pt-2">
-      <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/discover'))} className="mb-5 inline-flex items-center gap-2 text-body text-muted transition-colors hover:text-fg">
+      <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/discover'))} className="mb-2 inline-flex min-h-10 items-center gap-2 text-body text-muted transition-colors hover:text-fg sm:mb-5 sm:min-h-0">
         <ArrowLeft className="size-4" /> Back to results
       </button>
 
