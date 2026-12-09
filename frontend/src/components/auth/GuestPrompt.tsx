@@ -34,8 +34,8 @@ export function GuestPrompt({ description, className, variant = 'panel' }: Guest
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent [&_svg]:size-5"><UserRoundPlus /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-fg">{GUEST_PROMPT_TITLE}</p>
-          {description ? <p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">{description}</p> : null}
+          <p className="text-lead font-semibold text-fg">{GUEST_PROMPT_TITLE}</p>
+          {description ? <p className="mt-0.5 text-label leading-relaxed text-muted">{description}</p> : null}
         </div>
         <div className="flex shrink-0 gap-2">
           <Button variant="primary" size="sm" onClick={signUp}>Create account</Button>

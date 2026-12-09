@@ -62,8 +62,8 @@ function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: R
     <div className="flex items-start gap-3 rounded-xl border border-line bg-bg/40 p-3.5">
       <span className="mt-0.5 text-muted [&_svg]:size-4">{icon}</span>
       <div className="min-w-0">
-        <dt className="text-[12px] text-subtle">{label}</dt>
-        <dd className="mt-0.5 truncate text-[14px] font-medium text-fg">{value}</dd>
+        <dt className="text-caption text-subtle">{label}</dt>
+        <dd className="mt-0.5 truncate text-body font-medium text-fg">{value}</dd>
       </div>
     </div>
   )
@@ -71,7 +71,7 @@ function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: R
 
 function Description({ text }: { text: string }) {
   return (
-    <div className="mt-2 space-y-3 break-words text-[14px] leading-relaxed text-fg-2">
+    <div className="mt-2 space-y-3 break-words text-body leading-relaxed text-fg-2">
       {descriptionBlocks(text).map((block, index) => {
         switch (block.kind) {
           case 'ul':
@@ -87,7 +87,7 @@ function Description({ text }: { text: string }) {
               </ol>
             )
           case 'h':
-            return <h3 key={index} className="pt-4 text-[15px] font-semibold tracking-[-0.01em] text-fg first:pt-0">{block.text}</h3>
+            return <h3 key={index} className="pt-4 text-lead font-semibold tracking-[-0.01em] text-fg first:pt-0">{block.text}</h3>
           default:
             return <p key={index} className="whitespace-pre-line">{block.text}</p>
         }
@@ -117,46 +117,46 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
   return (
     <div className="space-y-7">
       <section>
-        <h2 className="text-[16px] font-semibold text-fg">About the role</h2>
+        <h2 className="text-subhead font-semibold text-fg">About the role</h2>
         {detailLoading ? (
           <div className="mt-3 space-y-2"><Skeleton className="h-4 w-full rounded" /><Skeleton className="h-4 w-5/6 rounded" /><Skeleton className="h-4 w-2/3 rounded" /></div>
         ) : description ? (
           <>
             <Description text={description} />
-            <p className="mt-3 text-[12.5px] text-subtle">
+            <p className="mt-3 text-caption text-subtle">
               Description from the listing on {source}{job.attribution ? `. ${job.attribution}` : ''}. Responsibilities and how to apply are on the original listing.
             </p>
           </>
         ) : (
-          <p className="mt-2 text-[14px] leading-relaxed text-fg-2">
+          <p className="mt-2 text-body leading-relaxed text-fg-2">
             Sanket has no description for this posting, only the details it could read from it. The full description, responsibilities and how to apply are on the original listing at {source}.
           </p>
         )}
         {url ? (
-          <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium text-accent hover:underline">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target mt-3 inline-flex items-center gap-1.5 text-body font-medium text-accent hover:underline">
             <FileText className="size-4" /> Read the full description on {source} <ExternalLink className="size-3.5" />
           </a>
         ) : null}
       </section>
       <Separator className="bg-line" />
       <section>
-        <h2 className="text-[16px] font-semibold text-fg">Key details</h2>
+        <h2 className="text-subhead font-semibold text-fg">Key details</h2>
         {known.length ? (
           <dl className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {known.map((fact) => <Fact key={fact.label} icon={fact.icon} label={fact.label} value={fact.value} />)}
           </dl>
         ) : null}
-        {notStated.length ? <p className="mt-3 text-[13px] text-subtle">Not stated: {notStated.join(', ')}</p> : null}
+        {notStated.length ? <p className="mt-3 text-label text-subtle">Not stated: {notStated.join(', ')}</p> : null}
       </section>
       <Separator className="bg-line" />
       <section>
-        <h2 className="text-[16px] font-semibold text-fg">Key requirements</h2>
+        <h2 className="text-subhead font-semibold text-fg">Key requirements</h2>
         {ex?.skills.length ? (
-          <div className="mt-3 flex flex-wrap gap-2">{ex.skills.map((skill) => <Chip key={skill} className="h-7 px-3 text-[13px]">{skill}</Chip>)}</div>
+          <div className="mt-3 flex flex-wrap gap-2">{ex.skills.map((skill) => <Chip key={skill} className="h-7 px-3 text-label">{skill}</Chip>)}</div>
         ) : (
-          <p className="mt-2 text-[13.5px] text-muted">No skills are listed for this posting.</p>
+          <p className="mt-2 text-label text-muted">No skills are listed for this posting.</p>
         )}
-        {ex === null ? <p className="mt-3 text-[13px] text-subtle">Sanket has not read the details of this posting yet, so some information is missing.</p> : null}
+        {ex === null ? <p className="mt-3 text-label text-subtle">Sanket has not read the details of this posting yet, so some information is missing.</p> : null}
       </section>
     </div>
   )
@@ -165,20 +165,20 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
 function PostingRow({ posting }: { posting: JobPosting }) {
   const url = externalUrl(posting)
   return (
-    <li className="rounded-xl border border-line px-4 py-3 text-[14px] text-fg-2">
+    <li className="rounded-xl border border-line px-4 py-3 text-body text-fg-2">
       <div className="flex items-center gap-3">
         <span className="size-2.5 shrink-0 rounded-full" style={{ background: sourceMeta(posting.source)?.color }} />
         <span className="min-w-0 truncate font-medium text-fg">{posting.name}</span>
-        {posting.published_at ? <span className="shrink-0 text-[12.5px] text-muted">{relativeTime(posting.published_at)}</span> : null}
+        {posting.published_at ? <span className="shrink-0 text-caption text-muted">{relativeTime(posting.published_at)}</span> : null}
         {url ? (
-          <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target ml-auto inline-flex shrink-0 items-center gap-1 text-[13px] text-accent hover:underline">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target ml-auto inline-flex shrink-0 items-center gap-1 text-label text-accent hover:underline">
             Original listing <ExternalLink className="size-3.5" />
           </a>
         ) : (
-          <span className="ml-auto shrink-0 text-[12.5px] text-subtle">No link</span>
+          <span className="ml-auto shrink-0 text-caption text-subtle">No link</span>
         )}
       </div>
-      {posting.attribution ? <p className="mt-1.5 pl-[22px] text-[13px] text-muted">{posting.attribution}</p> : null}
+      {posting.attribution ? <p className="mt-1.5 pl-[22px] text-label text-muted">{posting.attribution}</p> : null}
     </li>
   )
 }
@@ -190,27 +190,27 @@ function SourceTab({ job, detail }: { job: Job; detail: JobDetail | null }) {
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-[15px] font-semibold text-fg">Listed on</h2>
+          <h2 className="text-lead font-semibold text-fg">Listed on</h2>
           <ul className="mt-3 space-y-2">
             {detail.postings.map((posting, index) => <PostingRow key={`${posting.source}-${index}`} posting={posting} />)}
           </ul>
         </div>
-        <p className="flex items-center gap-2 text-[13px] text-muted"><Building className="size-4" />{job.company}</p>
+        <p className="flex items-center gap-2 text-label text-muted"><Building className="size-4" />{job.company}</p>
       </div>
     )
   }
   return (
     <div className="space-y-5">
-      {job.attribution ? <p className="text-[14px] text-fg-2">{job.attribution}.</p> : null}
+      {job.attribution ? <p className="text-body text-fg-2">{job.attribution}.</p> : null}
       <div>
-        <h2 className="text-[15px] font-semibold text-fg">Listed on</h2>
+        <h2 className="text-lead font-semibold text-fg">Listed on</h2>
         <ul className="mt-3 space-y-2">
           {sources.map((source) => (
-            <li key={source.source} className="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-[14px] text-fg-2">
+            <li key={source.source} className="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-body text-fg-2">
               <span className="size-2.5 rounded-full" style={{ background: sourceMeta(source.source)?.color }} />
               {source.name}
               {source.source === job.source && url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target ml-auto inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target ml-auto inline-flex items-center gap-1 text-label text-accent hover:underline">
                   Original listing <ExternalLink className="size-3.5" />
                 </a>
               ) : null}
@@ -218,7 +218,7 @@ function SourceTab({ job, detail }: { job: Job; detail: JobDetail | null }) {
           ))}
         </ul>
       </div>
-      <p className="flex items-center gap-2 text-[13px] text-muted"><Building className="size-4" />{job.company}</p>
+      <p className="flex items-center gap-2 text-label text-muted"><Building className="size-4" />{job.company}</p>
     </div>
   )
 }
@@ -226,11 +226,11 @@ function SourceTab({ job, detail }: { job: Job; detail: JobDetail | null }) {
 function NotMatched() {
   return (
     <Card className="p-6">
-      <h2 className="text-[16px] font-semibold text-fg">Your Match Breakdown</h2>
-      <p className="mt-3 text-[14px] leading-relaxed text-muted">
+      <h2 className="text-subhead font-semibold text-fg">Your Match Breakdown</h2>
+      <p className="mt-3 text-body leading-relaxed text-muted">
         This job is not among your profile’s matches, so there is no score to show. Jobs are scored when they pass your profile’s filters and threshold.
       </p>
-      <Link to="/profile/matching" className="tap-target mt-4 inline-flex text-[13.5px] font-medium text-accent hover:underline">Review your profile →</Link>
+      <Link to="/profile/matching" className="tap-target mt-4 inline-flex text-label font-medium text-accent hover:underline">Review your profile →</Link>
     </Card>
   )
 }
@@ -274,7 +274,7 @@ export default function JobDetailPage() {
 
   return (
     <div className="mx-auto max-w-[1180px] pt-2">
-      <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/discover'))} className="mb-5 inline-flex items-center gap-2 text-[14px] text-muted transition-colors hover:text-fg">
+      <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/discover'))} className="mb-5 inline-flex items-center gap-2 text-body text-muted transition-colors hover:text-fg">
         <ArrowLeft className="size-4" /> Back to results
       </button>
 
@@ -283,13 +283,13 @@ export default function JobDetailPage() {
           <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-5">
             <CompanyAvatar company={job.company} size="lg" />
             <div className="min-w-0 flex-1">
-              <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[28px]">{job.title}</h1>
-              <p className="mt-1.5 text-[15px] text-fg-2">
+              <h1 className="text-title font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-display">{job.title}</h1>
+              <p className="mt-1.5 text-lead text-fg-2">
                 {job.company} <span className="text-subtle">•</span> <span className="text-info">{job.source_name ?? job.source}</span> <span className="text-subtle">•</span> {relativeTime(jobDate(job))}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                {tags.map((tag) => <Chip key={tag} className="h-7 px-3 text-[13px]">{tag}</Chip>)}
-                {salary ? <Chip className="h-7 gap-1.5 px-3 text-[13px]"><Banknote className="size-3.5 text-amber" />{salary}</Chip> : null}
+                {tags.map((tag) => <Chip key={tag} className="h-7 px-3 text-label">{tag}</Chip>)}
+                {salary ? <Chip className="h-7 gap-1.5 px-3 text-label"><Banknote className="size-3.5 text-amber" />{salary}</Chip> : null}
               </div>
             </div>
           </div>
@@ -298,7 +298,7 @@ export default function JobDetailPage() {
             {match ? (
               <div className="flex items-center gap-3 sm:col-span-2">
                 <MatchRing score={match.score} size={60} stroke={5} />
-                <div className="leading-tight"><p className="text-[24px] font-semibold text-fg tabular">{percent(match.score)}%</p><p className="text-[13px] text-muted">Match</p></div>
+                <div className="leading-tight"><p className="text-title font-semibold text-fg tabular">{percent(match.score)}%</p><p className="text-label text-muted">Match</p></div>
               </div>
             ) : null}
             <SaveButton job={job} className="col-start-2 size-10 border border-line-strong sm:col-start-1 sm:row-start-2 sm:size-10" />
@@ -307,7 +307,7 @@ export default function JobDetailPage() {
                 View original <ExternalLink className="size-4" />
               </a>
             ) : (
-              <span className="col-span-2 row-start-2 text-[12.5px] text-subtle sm:col-span-1 sm:col-start-2">No original link</span>
+              <span className="col-span-2 row-start-2 text-caption text-subtle sm:col-span-1 sm:col-start-2">No original link</span>
             )}
           </div>
         </div>
@@ -331,9 +331,9 @@ export default function JobDetailPage() {
             match ? (
               <MatchReasons match={match} />
             ) : guest ? (
-              <p className="text-[14px] text-muted">Sign in and create a matching profile to see how this job fits you.</p>
+              <p className="text-body text-muted">Sign in and create a matching profile to see how this job fits you.</p>
             ) : (
-              <p className="text-[14px] text-muted">This job did not match your profile, so there is nothing to explain.</p>
+              <p className="text-body text-muted">This job did not match your profile, so there is nothing to explain.</p>
             )
           ) : null}
           {tab === 'source' ? <SourceTab job={job} detail={detail} /> : null}

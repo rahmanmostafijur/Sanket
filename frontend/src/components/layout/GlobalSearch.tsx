@@ -78,7 +78,7 @@ export function GlobalSearch({ className }: { className?: string }) {
       <div
         className={cn(
           'flex h-12 items-center gap-3 rounded-2xl border bg-surface px-4 transition-[border-color,box-shadow] duration-200',
-          focused ? 'border-accent/40 shadow-[0_0_0_4px_rgb(184_243_107/0.07)]' : 'border-line-strong hover:border-[#34445b]',
+          focused ? 'border-accent/40 shadow-[0_0_0_4px_rgb(184_243_107/0.07)]' : 'border-line-strong hover:border-line-hover',
         )}
       >
         <Search className="size-5 shrink-0 text-muted" />
@@ -103,7 +103,7 @@ export function GlobalSearch({ className }: { className?: string }) {
           aria-expanded={open}
           aria-autocomplete="list"
           role="combobox"
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent text-lead text-fg outline-none"
         />
         <Kbd className="hidden sm:inline-flex">{isMac ? '⌘' : 'Ctrl'} K</Kbd>
       </div>
@@ -115,7 +115,7 @@ export function GlobalSearch({ className }: { className?: string }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
-            className="absolute inset-x-0 top-[calc(100%+8px)] z-40 overflow-hidden rounded-2xl border border-line-strong bg-[#111a26] p-1.5 shadow-[var(--shadow-pop)]"
+            className="absolute inset-x-0 top-[calc(100%+8px)] z-40 overflow-hidden rounded-2xl border border-line-strong bg-surface-2 p-1.5 shadow-[var(--shadow-pop)]"
           >
             {suggestions.map((item, index) => {
               const Icon = item.kind === 'recent' ? Clock : item.kind === 'profile' ? Sparkles : Search
@@ -134,7 +134,7 @@ export function GlobalSearch({ className }: { className?: string }) {
                   >
                     <Icon className={cn('size-4 shrink-0', item.kind === 'profile' ? 'text-accent' : 'text-muted')} />
                     <span className="flex-1 truncate">{item.text}</span>
-                    <span className="text-[11px] text-subtle">{item.kind === 'recent' ? 'Recent' : item.kind === 'profile' ? 'From your profile' : 'Try'}</span>
+                    <span className="text-micro text-subtle">{item.kind === 'recent' ? 'Recent' : item.kind === 'profile' ? 'From your profile' : 'Try'}</span>
                     {index === highlight ? <ArrowRight className="size-3.5 text-muted" /> : null}
                   </button>
                 </li>

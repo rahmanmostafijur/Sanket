@@ -20,6 +20,9 @@
   --color-hover: #1a2636;
   --color-line: #1b2636;
   --color-line-strong: #283649;
+  --color-line-hover: #34445b;
+  --color-chip: #18222f;
+  --color-track: #1d2836;
 
   --color-fg: #e7edf5;
   --color-fg-2: #c5cfdc;
@@ -33,6 +36,18 @@
   --color-violet: #a98bff;
   --color-amber: #f5c451;
   --color-danger: #f87171;
+
+  /* The type scale: use these names instead of arbitrary pixel sizes. */
+  --text-micro: 11px;
+  --text-caption: 12px;
+  --text-label: 13px;
+  --text-body: 14px;
+  --text-lead: 15px;
+  --text-subhead: 16px;
+  --text-heading: 20px;
+  --text-title: 24px;
+  --text-display: 28px;
+  --text-display-lg: 32px;
 
   --radius-card: 14px;
 

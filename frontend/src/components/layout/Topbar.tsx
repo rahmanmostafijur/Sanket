@@ -40,7 +40,7 @@ function Notifications() {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 exit={{ scale: 0 }}
-                className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ff4d5e] px-1 text-[10.5px] font-bold text-white ring-2 ring-bg tabular"
+                className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-micro font-bold text-bg ring-2 ring-bg tabular"
               >
                 {unread > 9 ? '9+' : unread}
               </motion.span>
@@ -52,13 +52,13 @@ function Notifications() {
         {open ? (
           <Popover.Portal forceMount>
             <Popover.Content asChild align="end" sideOffset={10} forceMount>
-              <motion.div {...POP} className="z-50 w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-line-strong bg-[#111a26] shadow-[var(--shadow-pop)]">
+              <motion.div {...POP} className="z-50 w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-line-strong bg-surface-2 shadow-[var(--shadow-pop)]">
                 <div className="border-b border-line px-4 py-3">
                   <p className="text-sm font-semibold text-fg">Notifications</p>
                 </div>
                 <div className="scroll-thin max-h-[360px] overflow-y-auto p-1.5">
                   {received.length === 0 ? (
-                    <p className="px-4 py-8 text-center text-[13px] text-muted">New matches from the live feed appear here.</p>
+                    <p className="px-4 py-8 text-center text-label text-muted">New matches from the live feed appear here.</p>
                   ) : (
                     received.slice(0, 12).map(({ event, receivedAt }) => (
                       <Link
@@ -69,8 +69,8 @@ function Notifications() {
                       >
                         <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent"><Zap className="size-3.5" /></span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13.5px] font-medium text-fg">{event.job?.title ?? `Job ${event.job_id}`}</span>
-                          <span className="block text-[12px] text-muted">
+                          <span className="block truncate text-label font-medium text-fg">{event.job?.title ?? `Job ${event.job_id}`}</span>
+                          <span className="block text-caption text-muted">
                             <span className="text-accent">{percent(event.score)}% match</span> · {relativeTime(new Date(receivedAt).toISOString())}
                           </span>
                         </span>
@@ -79,7 +79,7 @@ function Notifications() {
                   )}
                 </div>
                 <div className="border-t border-line p-2">
-                  <Link to="/live" onClick={() => setOpen(false)} className="block rounded-lg py-2 text-center text-[13px] font-medium text-accent hover:bg-elevated">
+                  <Link to="/live" onClick={() => setOpen(false)} className="block rounded-lg py-2 text-center text-label font-medium text-accent hover:bg-elevated">
                     Open Live Matches
                   </Link>
                 </div>

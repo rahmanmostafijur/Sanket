@@ -20,7 +20,7 @@ function MinimalShell() {
         <Link
           to={SIGN_IN_PATH}
           state={returnState(location)}
-          className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent-strong"
+          className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-label font-semibold text-accent-ink transition-colors hover:bg-accent-strong"
         >
           Sign in
         </Link>

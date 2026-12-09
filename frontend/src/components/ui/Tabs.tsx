@@ -53,7 +53,7 @@ export function UnderlineTabs<T extends string>({ items, value, onChange, id, cl
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cn(
-              'relative flex shrink-0 snap-start items-center gap-2 pb-3 text-[14.5px] font-medium transition-colors',
+              'relative flex shrink-0 snap-start items-center gap-2 pb-3 text-body font-medium transition-colors',
               selected ? 'text-accent' : 'text-muted hover:text-fg-2',
             )}
           >
@@ -88,7 +88,7 @@ export function Segmented<T extends string>({ items, value, onChange, id, classN
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cn(
-              'relative flex h-8 items-center gap-1.5 rounded-[7px] px-3 text-[13px] font-medium transition-colors [&_svg]:size-4',
+              'relative flex h-8 items-center gap-1.5 rounded-[7px] px-3 text-label font-medium transition-colors [&_svg]:size-4',
               selected ? 'text-accent' : 'text-muted hover:text-fg',
             )}
           >

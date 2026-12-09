@@ -14,7 +14,7 @@ export function CheckAgain({ profile, withNote = false }: { profile: Pick<Profil
   if (!stopped) return null
   return (
     <span className="inline-flex flex-wrap items-center gap-2.5">
-      {withNote ? <span className="text-[13px] text-muted">{STOPPED_NOTE}</span> : null}
+      {withNote ? <span className="text-label text-muted">{STOPPED_NOTE}</span> : null}
       <Button
         variant="outline"
         size="sm"

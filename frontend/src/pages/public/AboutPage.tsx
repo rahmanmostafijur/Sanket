@@ -23,9 +23,9 @@ function HowItWorks() {
       <ol className="grid gap-3 sm:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.title} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <p className="text-[12.5px] font-semibold text-accent">Step {index + 1}</p>
-            <h3 className="mt-1 text-[15.5px] font-semibold text-fg">{step.title}</h3>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{step.text}</p>
+            <p className="text-caption font-semibold text-accent">Step {index + 1}</p>
+            <h3 className="mt-1 text-lead font-semibold text-fg">{step.title}</h3>
+            <p className="mt-2 text-label leading-relaxed text-muted">{step.text}</p>
           </li>
         ))}
       </ol>
@@ -38,7 +38,7 @@ function SourceItem({ source }: { source: JobSource }) {
   return (
     <li className="py-3">
       <ExternalLink href={source.url}>{source.name}</ExternalLink>
-      <p className="mt-0.5 text-[13.5px] text-muted">{source.usage}</p>
+      <p className="mt-0.5 text-label text-muted">{source.usage}</p>
     </li>
   )
 }
@@ -47,7 +47,7 @@ function RemotiveCredit() {
   const remotive = JOB_SOURCES.find((source) => source.id === REMOTIVE_SOURCE_ID)
   if (!remotive?.creditPrefix) return null
   return (
-    <p className="rounded-[10px] border border-accent/25 bg-accent/[0.05] px-4 py-3 text-[14.5px] text-fg">
+    <p className="rounded-[10px] border border-accent/25 bg-accent/[0.05] px-4 py-3 text-body text-fg">
       {remotive.creditPrefix} <ExternalLink href={remotive.url}>{remotive.name}</ExternalLink>. Each job links back to its original Remotive listing.
     </p>
   )

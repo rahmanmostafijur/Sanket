@@ -89,7 +89,7 @@ export default function SignInPage() {
             disabled={pending}
           />
         </Field>
-        <p className="-mt-1 text-right text-[13px]">
+        <p className="-mt-1 text-right text-label">
           <Link to={FORGOT_PASSWORD_PATH} state={fromState(location.state)} className="tap-target font-medium text-accent hover:underline">
             Forgot password?
           </Link>

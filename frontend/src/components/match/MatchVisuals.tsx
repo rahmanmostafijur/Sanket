@@ -2,10 +2,17 @@ import { motion, useReducedMotion } from 'motion/react'
 import { cn } from '@/lib/cn'
 import { matchTier, percent, type MatchTier } from '@/lib/format'
 
+/** The one score-band rule, used by every ring, bar and badge: lime for a strong match, amber for a middle one, muted for a low one. */
 const TIER_COLOR: Record<MatchTier, string> = {
   strong: 'var(--color-accent)',
-  good: 'var(--color-info)',
-  fair: 'var(--color-violet)',
+  good: 'var(--color-amber)',
+  fair: 'var(--color-muted)',
+}
+
+const TIER_BADGE: Record<MatchTier, string> = {
+  strong: 'bg-accent text-accent-ink',
+  good: 'bg-amber text-accent-ink',
+  fair: 'bg-elevated text-fg-2 ring-1 ring-inset ring-line-strong',
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -15,7 +22,8 @@ export function MatchBadge({ score, className }: { score: number; className?: st
   return (
     <span
       className={cn(
-        'inline-flex h-7 items-center rounded-md bg-accent px-2.5 text-xs font-bold tracking-wide text-accent-ink tabular',
+        'inline-flex h-7 items-center rounded-md px-2.5 text-xs font-bold tracking-wide tabular',
+        TIER_BADGE[matchTier(score)],
         className,
       )}
     >
@@ -43,7 +51,7 @@ export function MatchBar({ value, color, className, delay = 0, label }: MatchBar
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent(value)}
-      className={cn('h-1.5 w-full overflow-hidden rounded-full bg-[#1d2836]', className)}
+      className={cn('h-1.5 w-full overflow-hidden rounded-full bg-track', className)}
     >
       <motion.div
         className="h-full rounded-full"
@@ -74,7 +82,7 @@ export function MatchRing({ score, size = 44, stroke = 4, className, children }:
   return (
     <div className={cn('relative inline-grid shrink-0 place-items-center', className)} style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#1f2a39" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--color-track)" strokeWidth={stroke} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}

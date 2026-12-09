@@ -79,14 +79,14 @@ function PersonalRead({ personal }: { personal: CareerPersonal }) {
       <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
         {shown.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-[12.5px] text-subtle">{label}</dt>
-            <dd className="mt-0.5 text-[14.5px] text-fg">{value}</dd>
+            <dt className="text-caption text-subtle">{label}</dt>
+            <dd className="mt-0.5 text-body text-fg">{value}</dd>
           </div>
         ))}
       </dl>
-      {personal.summary ? <p className="whitespace-pre-line text-[14px] leading-relaxed text-fg-2">{personal.summary}</p> : null}
+      {personal.summary ? <p className="whitespace-pre-line text-body leading-relaxed text-fg-2">{personal.summary}</p> : null}
       {links.length ? (
-        <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px]">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-label">
           {links.map((link) => (
             <li key={link.key}>
               <a href={href(personal[link.key])} target="_blank" rel="noopener noreferrer" className="tap-target font-medium text-accent hover:underline">{link.label}</a>

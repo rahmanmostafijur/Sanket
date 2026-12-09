@@ -10,7 +10,7 @@ function href(url: string): string {
 }
 
 function OpenLink({ url }: { url: string }) {
-  return <a href={href(url)} target="_blank" rel="noopener noreferrer" className="tap-target text-[13px] font-medium text-accent hover:underline">Open link</a>
+  return <a href={href(url)} target="_blank" rel="noopener noreferrer" className="tap-target text-label font-medium text-accent hover:underline">Open link</a>
 }
 
 function CertificationRead({ item }: { item: CertificationInput }) {
@@ -19,8 +19,8 @@ function CertificationRead({ item }: { item: CertificationInput }) {
     <div className="flex items-start gap-3">
       <Award className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0">
-        <p className="text-[14.5px] font-medium text-fg">{item.title}</p>
-        {detail ? <p className="text-[13.5px] text-fg-2">{detail}</p> : null}
+        <p className="text-body font-medium text-fg">{item.title}</p>
+        {detail ? <p className="text-label text-fg-2">{detail}</p> : null}
         {item.url ? <OpenLink url={item.url} /> : null}
       </div>
     </div>
@@ -69,8 +69,8 @@ function ProjectRead({ item }: { item: ProjectInput }) {
     <div className="flex items-start gap-3">
       <FolderGit2 className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0">
-        <p className="text-[14.5px] font-medium text-fg">{item.title}</p>
-        {item.description ? <p className="mt-1 whitespace-pre-line text-[13.5px] leading-relaxed text-fg-2">{item.description}</p> : null}
+        <p className="text-body font-medium text-fg">{item.title}</p>
+        {item.description ? <p className="mt-1 whitespace-pre-line text-label leading-relaxed text-fg-2">{item.description}</p> : null}
         {item.url ? <OpenLink url={item.url} /> : null}
       </div>
     </div>

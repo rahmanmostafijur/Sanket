@@ -34,7 +34,7 @@ function StatusBadge() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge variant="outline" className={cn('h-7 gap-2 px-3 text-[12.5px]', color)}>
+        <Badge variant="outline" className={cn('h-7 gap-2 px-3 text-caption', color)}>
           <StatusDot tone={view.tone} pulse={view.pulse} />
           {label}
         </Badge>
@@ -61,8 +61,8 @@ function NewMatchBanner() {
         >
           <Activity className="size-6 shrink-0 text-accent" />
           <Link to={`/jobs/${latest.event.job_id}`} className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold text-accent">New opportunity matched your profile!</p>
-            <p className="truncate text-[13px] text-fg-2">
+            <p className="text-lead font-semibold text-accent">New opportunity matched your profile!</p>
+            <p className="truncate text-label text-fg-2">
               {latest.event.job?.title ?? `Job ${latest.event.job_id}`} · {percent(latest.event.score)}% match · {relativeTime(new Date(latest.receivedAt).toISOString())}
             </p>
           </Link>
@@ -89,17 +89,17 @@ function MatchRow({ match, isNew }: { match: Match; isNew: boolean }) {
       <CompanyAvatar company={match.job?.company ?? '?'} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2">
-          <span className="truncate text-[15px] font-semibold text-fg">{match.job?.title ?? `Job ${match.job_id}`}</span>
-          {isNew ? <span className="shrink-0 rounded bg-accent/15 px-1.5 py-px text-[10.5px] font-semibold text-accent">NEW</span> : null}
-          {reactivated ? <span className="shrink-0 text-[11px] text-info">Back again</span> : null}
+          <span className="truncate text-lead font-semibold text-fg">{match.job?.title ?? `Job ${match.job_id}`}</span>
+          {isNew ? <span className="shrink-0 rounded bg-accent/15 px-1.5 py-px text-micro font-semibold text-accent">NEW</span> : null}
+          {reactivated ? <span className="shrink-0 text-micro text-info">Back again</span> : null}
         </p>
-        <p className="mt-0.5 truncate text-[13px] text-muted">
+        <p className="mt-0.5 truncate text-label text-muted">
           {match.job?.company ?? 'Unknown company'} · <span className="text-info">{match.job?.source_name ?? 'Unknown source'}</span> · <span className="text-accent">{percent(match.score)}% match</span>
         </p>
         <CoverageLabel match={match} className="mt-1.5" />
       </div>
-      <span className="hidden shrink-0 text-[12.5px] text-subtle sm:block">{relativeTime(match.created_at)}</span>
-      <Link to={`/jobs/${match.job_id}`} className="inline-flex h-9 shrink-0 items-center rounded-[10px] border border-line-strong bg-elevated px-4 text-[13.5px] font-medium text-fg hover:bg-hover">
+      <span className="hidden shrink-0 text-caption text-subtle sm:block">{relativeTime(match.created_at)}</span>
+      <Link to={`/jobs/${match.job_id}`} className="inline-flex h-9 shrink-0 items-center rounded-[10px] border border-line-strong bg-elevated px-4 text-label font-medium text-fg hover:bg-hover">
         View
       </Link>
     </motion.li>
@@ -140,7 +140,7 @@ function Sparkline({ values }: { values: number[] }) {
       </defs>
       <polygon points={`8,78 ${line} 252,78`} fill="url(#live-fill)" />
       <motion.polyline points={line} fill="none" stroke="var(--color-accent)" strokeWidth="2" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: 'easeOut' }} />
-      {points.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.6" fill="#0f1722" stroke="var(--color-accent)" strokeWidth="1.5" />)}
+      {points.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.6" fill="var(--color-surface)" stroke="var(--color-accent)" strokeWidth="1.5" />)}
     </svg>
   )
 }
@@ -153,12 +153,12 @@ function FeedStats({ matches }: { matches: readonly Match[] }) {
   const latestNote = today === 0 && latest > 0 ? `Latest match ${relativeTime(new Date(latest).toISOString())}` : null
   return (
     <Card className="p-5">
-      <h2 className="text-[15.5px] font-semibold text-fg">Live Feed Stats</h2>
-      <p className="mt-1 text-[12px] text-subtle">Matches per day, last {DAYS} days (your local time)</p>
+      <h2 className="text-lead font-semibold text-fg">Live Feed Stats</h2>
+      <p className="mt-1 text-caption text-subtle">Matches per day, last {DAYS} days (your local time)</p>
       <Sparkline values={daily} />
       <div className="mt-2 grid grid-cols-2 gap-4">
-        <div><p className="text-[22px] font-semibold text-fg tabular">{today}</p><p className="text-[12.5px] text-muted">New today</p>{latestNote ? <p className="mt-0.5 text-[11.5px] text-subtle">{latestNote}</p> : null}</div>
-        <div><p className="text-[22px] font-semibold text-accent tabular">{matches.length ? `${percent(average)}%` : '—'}</p><p className="text-[12.5px] text-muted">Average match</p></div>
+        <div><p className="text-heading font-semibold text-fg tabular">{today}</p><p className="text-caption text-muted">New today</p>{latestNote ? <p className="mt-0.5 text-micro text-subtle">{latestNote}</p> : null}</div>
+        <div><p className="text-heading font-semibold text-accent tabular">{matches.length ? `${percent(average)}%` : '—'}</p><p className="text-caption text-muted">Average match</p></div>
       </div>
     </Card>
   )
@@ -180,11 +180,11 @@ function ConnectionCard() {
   ]
   return (
     <Card className="p-5">
-      <h2 className="text-[15.5px] font-semibold text-fg">Connection</h2>
-      <p className="mt-2 text-[13px] leading-relaxed text-muted">{view.description}</p>
+      <h2 className="text-lead font-semibold text-fg">Connection</h2>
+      <p className="mt-2 text-label leading-relaxed text-muted">{view.description}</p>
       <dl className="mt-4 space-y-2.5">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between text-[13px]">
+          <div key={label} className="flex justify-between text-label">
             <dt className="text-subtle">{label}</dt>
             <dd className="font-medium text-fg-2 tabular">{value}</dd>
           </div>

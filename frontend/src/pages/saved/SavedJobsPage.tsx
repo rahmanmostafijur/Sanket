@@ -35,7 +35,7 @@ function RemovedJob({ entry }: { entry: SavedEntry }) {
       (error: unknown) => toast({ tone: 'error', title: 'Could not remove this job', description: errorMessage(error) }),
     )
   return (
-    <div className="flex items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-line px-5 py-4 text-[13.5px] text-muted">
+    <div className="flex items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-line px-5 py-4 text-label text-muted">
       <span className="min-w-0 flex-1">This job is no longer listed. Saved {relativeTime(entry.savedAt)}.</span>
       <Button size="sm" variant="ghost" disabled={isPending} onClick={() => void remove()}><X /> Remove</Button>
     </div>
@@ -105,13 +105,13 @@ export default function SavedJobsPage() {
       ) : (
         <>
           <FilterChips filters={filters} onChange={setFilters} sort={sort} onSortChange={setSort} />
-          <p className="mt-5 text-[13.5px] text-muted"><span className="font-medium text-fg tabular">{shown.length}</span> of {all.length} saved jobs</p>
+          <p className="mt-5 text-label text-muted"><span className="font-medium text-fg tabular">{shown.length}</span> of {all.length} saved jobs</p>
           <div className="mt-4 space-y-4">
             <AnimatePresence mode="popLayout" initial={false}>
               {shown.map((entry, index) => (
                 <div key={entry.jobId}>
                   <JobCard job={entry.job} match={matchOf(entry.jobId)} index={index} />
-                  <p className="mt-1.5 pl-1 text-[12px] text-subtle">Saved {relativeTime(entry.savedAt)}</p>
+                  <p className="mt-1.5 pl-1 text-caption text-subtle">Saved {relativeTime(entry.savedAt)}</p>
                 </div>
               ))}
             </AnimatePresence>

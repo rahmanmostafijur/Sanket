@@ -33,7 +33,7 @@ export function CvImport({ cv }: { cv: CvImportState }) {
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex min-w-0 items-center gap-2.5 text-[13.5px] text-muted">
+          <p className="flex min-w-0 items-center gap-2.5 text-label text-muted">
             <FileUp className="size-4 shrink-0" />
             <span>Have a CV? Drop a PDF or DOCX here (up to 5 MB) to fill in your profile.</span>
           </p>
@@ -54,14 +54,14 @@ export function CvImport({ cv }: { cv: CvImportState }) {
             }}
           />
         </div>
-        <p className="mt-2 text-[12.5px] leading-relaxed text-subtle">{CV_PRIVACY_NOTE}</p>
+        <p className="mt-2 text-caption leading-relaxed text-subtle">{CV_PRIVACY_NOTE}</p>
         {cv.pending ? (
-          <p role="status" className="mt-2 inline-flex items-center gap-2 text-[13px] font-medium text-fg-2">
+          <p role="status" className="mt-2 inline-flex items-center gap-2 text-label font-medium text-fg-2">
             <LoaderCircle className="size-4 animate-spin" /> Reading your CV...
           </p>
         ) : null}
       </div>
-      {cv.error ? <p role="alert" className="text-[13px] text-danger">{cv.error}</p> : null}
+      {cv.error ? <p role="alert" className="text-label text-danger">{cv.error}</p> : null}
     </div>
   )
 }

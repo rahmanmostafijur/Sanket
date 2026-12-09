@@ -7,8 +7,8 @@ export function ReadingPage({ title, intro, children }: { title: string; intro?:
   return (
     <article className="mx-auto w-full max-w-[720px] pb-6">
       <header className="mb-8">
-        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-fg sm:text-[32px]">{title}</h1>
-        {intro ? <p className="mt-3 text-[15.5px] leading-relaxed text-muted">{intro}</p> : null}
+        <h1 className="text-display font-semibold tracking-[-0.02em] text-fg sm:text-display-lg">{title}</h1>
+        {intro ? <p className="mt-3 text-lead leading-relaxed text-muted">{intro}</p> : null}
       </header>
       <div className="space-y-9">{children}</div>
     </article>
@@ -18,8 +18,8 @@ export function ReadingPage({ title, intro, children }: { title: string; intro?:
 export function PageSection({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn('space-y-3', className)}>
-      <h2 className="text-[19px] font-semibold tracking-[-0.01em] text-fg">{title}</h2>
-      <div className="space-y-3 text-[14.5px] leading-relaxed text-fg-2">{children}</div>
+      <h2 className="text-heading font-semibold tracking-[-0.01em] text-fg">{title}</h2>
+      <div className="space-y-3 text-body leading-relaxed text-fg-2">{children}</div>
     </section>
   )
 }
@@ -46,7 +46,7 @@ export const DRAFT_NOTE = 'This is a draft. Some details, such as who runs Sanke
 /** Shown at the top of a legal page for as long as it has gaps. */
 export function DraftNote() {
   return (
-    <p role="note" className="rounded-[10px] border border-amber/40 bg-amber/10 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-amber">
+    <p role="note" className="rounded-[10px] border border-amber/40 bg-amber/10 px-3.5 py-2.5 text-label leading-relaxed text-amber">
       {DRAFT_NOTE}
     </p>
   )

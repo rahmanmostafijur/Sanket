@@ -293,8 +293,8 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
     <form ref={formRef} onSubmit={submit} noValidate>
       <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
         <div className="min-w-0">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-fg">Matching profiles</h2>
-          <p className="mt-1 max-w-2xl text-[14px] text-muted">What you are looking for. Sanket scores every new job against it and streams the good ones to you.</p>
+          <h2 className="text-heading font-semibold tracking-[-0.02em] text-fg">Matching profiles</h2>
+          <p className="mt-1 max-w-2xl text-body text-muted">What you are looking for. Sanket scores every new job against it and streams the good ones to you.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {profiles.length > 1 && !creating ? (
@@ -313,17 +313,17 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
       </div>
 
       {status && editing ? (
-        <div className="mb-5 flex flex-wrap items-center gap-3 text-[13px]">
+        <div className="mb-5 flex flex-wrap items-center gap-3 text-label">
           <span className={cn('inline-flex h-7 items-center gap-1.5 rounded-full border px-3 font-medium', status.className)}>{status.icon}{status.text}</span>
           <span className="text-subtle">Updated {relativeTime(editing.updated_at)}</span>
-          {status.notes.map((note) => <p key={note} className="basis-full text-[13px] text-muted">{note}</p>)}
+          {status.notes.map((note) => <p key={note} className="basis-full text-label text-muted">{note}</p>)}
           {isDelayed(editing) ? <RetryMatching profileId={editing.id} /> : null}
           <CheckAgain profile={editing} withNote />
         </div>
       ) : null}
-      {topMessage ? <p role="alert" className="mb-5 rounded-xl border border-danger/30 bg-danger/[0.07] px-4 py-3 text-[13.5px] text-danger">{topMessage}</p> : null}
+      {topMessage ? <p role="alert" className="mb-5 rounded-xl border border-danger/30 bg-danger/[0.07] px-4 py-3 text-label text-danger">{topMessage}</p> : null}
       {fromDraft && showDraftNote ? (
-        <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-accent/30 bg-accent/[0.07] px-4 py-3 text-[13.5px] text-fg-2">
+        <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-accent/30 bg-accent/[0.07] px-4 py-3 text-label text-fg-2">
           <p>
             Pre-filled from your career profile{fromDraft.years_of_experience !== null ? ` (about ${formatYears(fromDraft.years_of_experience)} of experience)` : ''}. Review it, then press Create profile. Nothing is created yet.
           </p>
@@ -332,7 +332,7 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
       ) : null}
       {!hasSaved && !fromDraft && hasCareerContent ? (
         <Card className="mb-5 space-y-3 p-5">
-          <p className="text-[13.5px] text-muted">You have a career profile. Start from it instead of filling this in by hand.</p>
+          <p className="text-label text-muted">You have a career profile. Start from it instead of filling this in by hand.</p>
           <DeriveMatching variant="outline" />
         </Card>
       ) : null}
@@ -408,17 +408,17 @@ function ProfileEditor({ headline, profile, profiles, creating, hasSaved, setCre
           {form.min_score_override !== null ? (
             <div className="flex items-center gap-4">
               <input type="range" min={0} max={100} step={1} value={Math.round(form.min_score_override * 100)} onChange={(e) => set('min_score_override', Number(e.target.value) / 100)} aria-label="Minimum match score" className="flex-1 accent-[var(--color-accent)]" />
-              <span className="w-12 text-right text-[14px] font-medium text-fg tabular">{Math.round(form.min_score_override * 100)}%</span>
+              <span className="w-12 text-right text-body font-medium text-fg tabular">{Math.round(form.min_score_override * 100)}%</span>
             </div>
           ) : null}
-          <p className="flex gap-2 text-[12.5px] leading-relaxed text-subtle"><Info className="mt-0.5 size-3.5 shrink-0" />Years of experience and salary expectations are not part of the matching profile in this version of the API.</p>
+          <p className="flex gap-2 text-caption leading-relaxed text-subtle"><Info className="mt-0.5 size-3.5 shrink-0" />Years of experience and salary expectations are not part of the matching profile in this version of the API.</p>
         </Section>
 
         {editing ? (
           <Card className="flex flex-wrap items-center justify-between gap-4 border-danger/20 p-5 sm:p-6">
             <div>
-              <h2 className="text-[15px] font-semibold text-fg">Delete this profile</h2>
-              <p className="mt-1 text-[13px] text-muted">Deletes the profile and all of its matches. This cannot be undone.</p>
+              <h2 className="text-lead font-semibold text-fg">Delete this profile</h2>
+              <p className="mt-1 text-label text-muted">Deletes the profile and all of its matches. This cannot be undone.</p>
             </div>
             <Button variant="danger" onClick={() => setConfirmDelete(true)}><Trash /> Delete profile</Button>
             <ConfirmDialog

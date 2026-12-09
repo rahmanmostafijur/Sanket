@@ -125,8 +125,8 @@ export function ChangePasswordSection() {
   if (describeIdentity(token).kind !== 'jwt') return null
   return (
     <Card className="p-5 sm:p-6">
-      <h2 className="text-[16px] font-semibold text-fg">Change password</h2>
-      <p className="mt-1 text-[13.5px] text-muted">Choose a new password for your account. Your other devices are signed out.</p>
+      <h2 className="text-subhead font-semibold text-fg">Change password</h2>
+      <p className="mt-1 text-label text-muted">Choose a new password for your account. Your other devices are signed out.</p>
       <ChangePasswordForm />
     </Card>
   )

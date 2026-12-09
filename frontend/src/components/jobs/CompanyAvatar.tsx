@@ -14,7 +14,7 @@ function initials(company: string): string {
   return letters.toUpperCase()
 }
 
-const SIZES = { sm: 'size-10 rounded-[10px] text-[13px]', md: 'size-12 rounded-xl text-[15px]', lg: 'size-16 rounded-2xl text-xl' } as const
+const SIZES = { sm: 'size-10 rounded-[10px] text-label', md: 'size-12 rounded-xl text-lead', lg: 'size-16 rounded-2xl text-xl' } as const
 
 /**
  * Monogram tile for a company. The API carries no logos, so each company gets a stable colour
@@ -28,7 +28,7 @@ export function CompanyAvatar({ company, size = 'md', className }: { company: st
       className={cn('grid shrink-0 place-items-center font-semibold tracking-tight', SIZES[size], className)}
       style={{
         color,
-        background: `linear-gradient(145deg, color-mix(in srgb, ${color} 20%, #0f1722), color-mix(in srgb, ${color} 7%, #0f1722))`,
+        background: `linear-gradient(145deg, color-mix(in srgb, ${color} 20%, var(--color-surface)), color-mix(in srgb, ${color} 7%, var(--color-surface)))`,
         boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 26%, transparent)`,
       }}
     >

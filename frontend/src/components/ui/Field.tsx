@@ -5,7 +5,7 @@ import { forwardRef, useId, useState, type InputHTMLAttributes, type KeyboardEve
 import { cn } from '@/lib/cn'
 
 const CONTROL =
-  'w-full rounded-[10px] border border-line-strong bg-bg/60 px-3.5 text-[14px] text-fg outline-none transition-[border-color,box-shadow] placeholder:text-subtle hover:border-[#34445b] focus:border-accent/45 focus:shadow-[0_0_0_3px_rgb(184_243_107/0.08)] disabled:opacity-50 aria-[invalid=true]:border-danger/60'
+  'w-full rounded-[10px] border border-line-strong bg-bg/60 px-3.5 text-body text-fg outline-none transition-[border-color,box-shadow] placeholder:text-subtle hover:border-line-hover focus:border-accent/45 focus:shadow-[0_0_0_3px_rgb(184_243_107/0.08)] disabled:opacity-50 aria-[invalid=true]:border-danger/60'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
   return <input ref={ref} className={cn(CONTROL, 'h-10', className)} {...props} />
@@ -34,9 +34,9 @@ interface FieldProps {
 export function Field({ label, hint, error, htmlFor, fieldKey, children, className }: FieldProps) {
   return (
     <div data-field={fieldKey} className={cn('space-y-2', className)}>
-      <label htmlFor={htmlFor} className="block text-[13.5px] font-medium text-fg">{label}</label>
+      <label htmlFor={htmlFor} className="block text-label font-medium text-fg">{label}</label>
       {children}
-      {error ? <p role="alert" className="text-[12.5px] text-danger">{error}</p> : hint ? <p className="text-[12.5px] leading-relaxed text-subtle">{hint}</p> : null}
+      {error ? <p role="alert" className="text-caption text-danger">{error}</p> : hint ? <p className="text-caption leading-relaxed text-subtle">{hint}</p> : null}
     </div>
   )
 }
@@ -54,8 +54,8 @@ export function SwitchRow({ checked, onCheckedChange, label, description, disabl
   return (
     <div className="flex items-start justify-between gap-6 py-3.5">
       <label htmlFor={id} className="min-w-0 cursor-pointer">
-        <span className="block text-[14px] font-medium text-fg">{label}</span>
-        {description ? <span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{description}</span> : null}
+        <span className="block text-body font-medium text-fg">{label}</span>
+        {description ? <span className="mt-0.5 block text-label leading-relaxed text-muted">{description}</span> : null}
       </label>
       <SwitchPrimitive.Root
         id={id}
@@ -122,7 +122,7 @@ export function TagInput({ id, value, onChange, placeholder, max = 20, maxLength
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.85 }}
-            className={cn('inline-flex h-7 items-center gap-1 rounded-md border pl-2.5 pr-1 text-[13px] font-medium', tagStyle)}
+            className={cn('inline-flex h-7 items-center gap-1 rounded-md border pl-2.5 pr-1 text-label font-medium', tagStyle)}
           >
             {item}
             <button type="button" aria-label={`Remove ${item}`} onClick={() => onChange(value.filter((v) => v !== item))} className="grid size-5 place-items-center rounded opacity-70 hover:bg-white/10 hover:opacity-100">
@@ -142,7 +142,7 @@ export function TagInput({ id, value, onChange, placeholder, max = 20, maxLength
         onKeyDown={onKeyDown}
         onBlur={() => add(draft)}
         placeholder={full ? `Up to ${max}` : value.length ? '' : placeholder}
-        className="h-7 min-w-[120px] flex-1 bg-transparent px-1.5 text-[14px] text-fg outline-none placeholder:text-subtle"
+        className="h-7 min-w-[120px] flex-1 bg-transparent px-1.5 text-body text-fg outline-none placeholder:text-subtle"
       />
     </div>
   )
@@ -167,8 +167,8 @@ export function ToggleChips<T extends string>({ options, value, onChange, label 
             aria-pressed={on}
             onClick={() => onChange(on ? value.filter((v) => v !== option.value) : [...value, option.value])}
             className={cn(
-              'h-9 rounded-[10px] border px-3.5 text-[13.5px] font-medium transition-colors',
-              on ? 'border-accent/50 bg-accent/10 text-accent' : 'border-line-strong text-fg-2 hover:border-[#34445b] hover:text-fg',
+              'h-9 rounded-[10px] border px-3.5 text-label font-medium transition-colors',
+              on ? 'border-accent/50 bg-accent/10 text-accent' : 'border-line-strong text-fg-2 hover:border-line-hover hover:text-fg',
             )}
           >
             {option.label}

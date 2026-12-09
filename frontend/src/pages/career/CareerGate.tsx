@@ -18,7 +18,7 @@ export function CareerGate({ children }: { children: (career: Career) => ReactNo
             icon={<UserRoundX />}
             title="No career profile for this sign-in"
             description="This credential is not an account, so it has no career profile. Sign in with your account to use it. Your matching profiles still work."
-            action={<Link to="/profile/matching" className="tap-target text-[13.5px] font-medium text-accent hover:underline">Go to matching profiles</Link>}
+            action={<Link to="/profile/matching" className="tap-target text-label font-medium text-accent hover:underline">Go to matching profiles</Link>}
           />
         </Card>
       )

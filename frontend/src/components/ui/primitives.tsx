@@ -22,7 +22,7 @@ interface CardHeaderProps {
 export function CardHeader({ title, icon, action, className }: CardHeaderProps) {
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
-      <h2 className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] text-fg">
+      <h2 className="flex items-center gap-2.5 text-lead font-semibold tracking-[-0.01em] text-fg">
         {icon}
         {title}
       </h2>
@@ -35,7 +35,7 @@ export function Chip({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
   return (
     <Badge
       variant="secondary"
-      className={cn('h-6 rounded-md bg-[#18222f] px-2.5 text-xs text-fg-2 ring-1 ring-inset ring-white/[0.03]', className)}
+      className={cn('h-6 rounded-md bg-chip px-2.5 text-xs text-fg-2 ring-1 ring-inset ring-white/[0.03]', className)}
       {...props}
     />
   )
@@ -45,7 +45,7 @@ export function Kbd({ className, ...props }: HTMLAttributes<HTMLElement>) {
   return (
     <kbd
       className={cn(
-        'inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md border border-line-strong bg-elevated px-1.5 font-sans text-[11px] font-medium text-muted',
+        'inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md border border-line-strong bg-elevated px-1.5 font-sans text-micro font-medium text-muted',
         className,
       )}
       {...props}
@@ -70,5 +70,5 @@ export function StatusDot({ tone = 'accent', pulse = false, className }: { tone?
 }
 
 export function SectionLabel({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-[13px] font-medium text-fg-2', className)} {...props} />
+  return <p className={cn('text-label font-medium text-fg-2', className)} {...props} />
 }

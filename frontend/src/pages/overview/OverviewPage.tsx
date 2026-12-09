@@ -49,7 +49,7 @@ function LatestJobs({ filters, view }: { filters: JobFilters; view: ResultsView 
   return (
     <section aria-label="Latest jobs">
       <div className="flex items-end justify-between gap-4 border-b border-line pb-3">
-        <h2 className="text-[16px] font-semibold text-fg">Latest jobs</h2>
+        <h2 className="text-subhead font-semibold text-fg">Latest jobs</h2>
         <Button variant="ghost" size="sm" onClick={() => navigate(`/discover?${filtersToParams(filters).toString()}`)}>See all jobs</Button>
       </div>
       <div className="mt-5">

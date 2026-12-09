@@ -23,8 +23,8 @@ export function OnboardingCard({ onDismiss }: { onDismiss?: () => void }) {
     <section aria-label="Get started" className="rounded-[14px] border border-accent/20 bg-accent/[0.04] p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-[16px] font-semibold text-fg">Welcome to Sanket</h2>
-          <p className="mt-1 text-[13.5px] text-muted">Three steps to get matches scored against your own profile.</p>
+          <h2 className="text-subhead font-semibold text-fg">Welcome to Sanket</h2>
+          <p className="mt-1 text-label text-muted">Three steps to get matches scored against your own profile.</p>
         </div>
         <Button size="icon-sm" variant="ghost" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>
           <X />
@@ -33,11 +33,11 @@ export function OnboardingCard({ onDismiss }: { onDismiss?: () => void }) {
       <ol className="mt-4 grid gap-3 sm:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.to} className="rounded-xl border border-line bg-surface/60 p-4">
-            <p className="text-[12px] font-medium text-subtle">Step {index + 1}</p>
-            <Link to={step.to} className="tap-target mt-1 block text-[14px] font-semibold text-accent hover:underline">
+            <p className="text-caption font-medium text-subtle">Step {index + 1}</p>
+            <Link to={step.to} className="tap-target mt-1 block text-body font-semibold text-accent hover:underline">
               {step.label}
             </Link>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted">{step.hint}</p>
+            <p className="mt-1 text-label leading-relaxed text-muted">{step.hint}</p>
           </li>
         ))}
       </ol>

@@ -17,11 +17,11 @@ export function CoverageLabel({ match, className }: { match: Coverage; className
   const missing = view.missing.length ? `Missing: ${view.missing.join(', ')}` : null
   return (
     <span data-testid="coverage-label" className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', className)}>
-      <span className={cn('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium', view.full ? FULL_STYLE : PARTIAL_STYLE)}>
+      <span className={cn('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-caption font-medium', view.full ? FULL_STYLE : PARTIAL_STYLE)}>
         <Icon aria-hidden className="size-3.5" />
         {view.text}
       </span>
-      {missing ? <span title={missing} className="min-w-0 truncate text-[12px] text-muted">{missing}</span> : null}
+      {missing ? <span title={missing} className="min-w-0 truncate text-caption text-muted">{missing}</span> : null}
     </span>
   )
 }

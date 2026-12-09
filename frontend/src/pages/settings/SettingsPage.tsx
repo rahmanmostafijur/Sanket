@@ -24,8 +24,8 @@ const SESSION_KEYS = ['sanket.token', 'sanket.jobs']
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <Card className="p-5 sm:p-6">
-      <h2 className="text-[16px] font-semibold text-fg">{title}</h2>
-      {description ? <p className="mt-1 text-[13.5px] text-muted">{description}</p> : null}
+      <h2 className="text-subhead font-semibold text-fg">{title}</h2>
+      {description ? <p className="mt-1 text-label text-muted">{description}</p> : null}
       <div className="mt-3 divide-y divide-line">{children}</div>
     </Card>
   )
@@ -35,8 +35,8 @@ function Row({ label, description, children }: { label: string; description?: Re
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
       <div className="min-w-0">
-        <p className="text-[14px] font-medium text-fg">{label}</p>
-        {description ? <p className="mt-0.5 text-[13px] text-muted">{description}</p> : null}
+        <p className="text-body font-medium text-fg">{label}</p>
+        {description ? <p className="mt-0.5 text-label text-muted">{description}</p> : null}
       </div>
       {children}
     </div>

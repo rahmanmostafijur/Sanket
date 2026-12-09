@@ -19,8 +19,8 @@ function Completeness({ career }: { career: Career }) {
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[16px] font-semibold text-fg">Profile completeness</h2>
-        <p className="text-[22px] font-semibold tabular text-fg">{percent}%</p>
+        <h2 className="text-subhead font-semibold text-fg">Profile completeness</h2>
+        <p className="text-heading font-semibold tabular text-fg">{percent}%</p>
       </div>
       <div role="progressbar" aria-label="Profile completeness" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-3 h-2 overflow-hidden rounded-full bg-elevated">
         <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${percent}%` }} />
@@ -29,7 +29,7 @@ function Completeness({ career }: { career: Career }) {
         {SECTION_ORDER.map((key) => {
           const meta = SECTION_META[key]
           return (
-            <li key={key} className="flex items-center gap-2.5 text-[14px]">
+            <li key={key} className="flex items-center gap-2.5 text-body">
               {sections[key] ? <CircleCheck className="size-4 shrink-0 text-accent" /> : <CircleDashed className="size-4 shrink-0 text-subtle" />}
               {sections[key] ? (
                 <span className="text-fg-2">{meta.label}</span>
@@ -40,16 +40,16 @@ function Completeness({ career }: { career: Career }) {
           )
         })}
       </ul>
-      <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t border-line pt-4 text-[14px]">
+      <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t border-line pt-4 text-body">
         <div>
-          <dt className="text-[12.5px] text-subtle">Availability</dt>
+          <dt className="text-caption text-subtle">Availability</dt>
           <dd className="mt-0.5 text-fg">
-            {availability || 'Not set'} <Link to="/profile/personal" className="tap-target ml-1 text-[13px] text-accent hover:underline">Change in Personal</Link>
+            {availability || 'Not set'} <Link to="/profile/personal" className="tap-target ml-1 text-label text-accent hover:underline">Change in Personal</Link>
           </dd>
         </div>
         {career.years_of_experience !== null ? (
           <div>
-            <dt className="text-[12.5px] text-subtle">Experience</dt>
+            <dt className="text-caption text-subtle">Experience</dt>
             <dd className="mt-0.5 text-fg">About {formatYears(career.years_of_experience)}</dd>
           </div>
         ) : null}
@@ -63,9 +63,9 @@ function ImportResult({ career, imported }: { career: Career; imported: boolean 
   const { proposal } = useCvDraft()
   const counts = proposal ? proposalCounts(career, proposal) : {}
   const sections = SECTION_ORDER.filter((key) => counts[key])
-  if (!sections.length) return imported ? <p role="status" className="text-[13.5px] text-muted">Nothing new was found in that CV.</p> : null
+  if (!sections.length) return imported ? <p role="status" className="text-label text-muted">Nothing new was found in that CV.</p> : null
   return (
-    <div role="status" className="rounded-xl border border-accent/30 bg-accent/[0.07] px-4 py-3 text-[13.5px] text-fg-2">
+    <div role="status" className="rounded-xl border border-accent/30 bg-accent/[0.07] px-4 py-3 text-label text-fg-2">
       <p>Your CV was read. Review what it filled in each section, then press Save there. Nothing is saved yet.</p>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
         {sections.map((key) => (
@@ -91,16 +91,16 @@ function Overview({ career }: { career: Career }) {
       <Completeness career={career} />
       <Card className="space-y-4 p-5 sm:p-6">
         <div>
-          <h2 className="text-[16px] font-semibold text-fg">Import from CV</h2>
-          <p className="mt-1 text-[13.5px] text-muted">Fill your sections from a CV to review. Nothing is saved until you press Save in a section.</p>
+          <h2 className="text-subhead font-semibold text-fg">Import from CV</h2>
+          <p className="mt-1 text-label text-muted">Fill your sections from a CV to review. Nothing is saved until you press Save in a section.</p>
         </div>
         <CvImport cv={cv} />
         <ImportResult career={career} imported={imported} />
       </Card>
       <Card className="space-y-3 p-5 sm:p-6">
         <div>
-          <h2 className="text-[16px] font-semibold text-fg">Find jobs that fit</h2>
-          <p className="mt-1 text-[13.5px] text-muted">Start a matching profile from your experience and skills. You review it before anything is created.</p>
+          <h2 className="text-subhead font-semibold text-fg">Find jobs that fit</h2>
+          <p className="mt-1 text-label text-muted">Start a matching profile from your experience and skills. You review it before anything is created.</p>
         </div>
         <DeriveMatching />
       </Card>

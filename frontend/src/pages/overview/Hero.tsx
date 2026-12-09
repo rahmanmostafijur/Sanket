@@ -11,7 +11,7 @@ interface HeroHeadingProps {
 /** The page title: a compact greeting, so the search and the listings start near the top. */
 export function HeroHeading({ greeting, name }: HeroHeadingProps) {
   return (
-    <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.025em] text-fg sm:text-[28px]">
+    <h1 className="text-title font-semibold leading-tight tracking-[-0.025em] text-fg sm:text-display">
       {greeting}
       {name ? `, ${name}` : ''}
     </h1>
@@ -48,13 +48,13 @@ export function HeroSearch({ onSearch, onToggleFilters, filtersActive = false }:
           onBlur={() => setFocused(false)}
           placeholder="Try “remote Python backend” or describe your next role"
           aria-label="Search jobs with keywords or natural language"
-          className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-fg outline-none sm:text-[17px]"
+          className="h-full min-w-0 flex-1 bg-transparent text-subhead text-fg outline-none"
         />
         <button
           type="submit"
           aria-label="Search"
           disabled={!value.trim()}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[13.5px] font-semibold text-accent-ink transition-[background,opacity] hover:bg-accent-strong disabled:opacity-60"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 text-label font-semibold text-accent-ink transition-[background,opacity] hover:bg-accent-strong disabled:opacity-60"
         >
           <span className="hidden sm:inline">Search</span>
           <ArrowRight className="size-4" />

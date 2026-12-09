@@ -14,8 +14,8 @@ function ControlRow({ title, description, children }: { title: string; descripti
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
       <div className="min-w-0 max-w-md">
-        <p className="text-[14px] font-medium text-fg">{title}</p>
-        <p className="mt-0.5 text-[13px] text-muted">{description}</p>
+        <p className="text-body font-medium text-fg">{title}</p>
+        <p className="mt-0.5 text-label text-muted">{description}</p>
       </div>
       {children}
     </div>
@@ -67,8 +67,8 @@ export function AccountDataSection() {
   if (describeIdentity(token).kind !== 'jwt') return null
   return (
     <Card className="p-5 sm:p-6">
-      <h2 className="text-[16px] font-semibold text-fg">Your data</h2>
-      <p className="mt-1 text-[13.5px] text-muted">Take a copy of what Sanket holds about you, or erase it.</p>
+      <h2 className="text-subhead font-semibold text-fg">Your data</h2>
+      <p className="mt-1 text-label text-muted">Take a copy of what Sanket holds about you, or erase it.</p>
       <div className="mt-3 divide-y divide-line">
         <ExportRow />
         <DeleteRow />

@@ -37,7 +37,7 @@ function MessageCount({ length }: { length: number }) {
   const { min, max } = CONTACT_LIMITS.message
   const outOfRange = length > max
   return (
-    <p className={cn('text-right text-[12.5px] tabular', outOfRange ? 'text-danger' : 'text-subtle')}>
+    <p className={cn('text-right text-caption tabular', outOfRange ? 'text-danger' : 'text-subtle')}>
       {length} / {max}
       {length > 0 && length < min ? ` (at least ${min})` : ''}
     </p>
@@ -48,7 +48,7 @@ function Sent({ onAgain }: { onAgain: () => void }) {
   return (
     <div role="status" className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-center">
       <CircleCheck className="mx-auto size-8 text-accent" aria-hidden />
-      <p className="mt-3 text-[16px] font-semibold text-fg">Thank you. Your message was sent.</p>
+      <p className="mt-3 text-subhead font-semibold text-fg">Thank you. Your message was sent.</p>
       <Button className="mt-5" onClick={onAgain}>Send another message</Button>
     </div>
   )
