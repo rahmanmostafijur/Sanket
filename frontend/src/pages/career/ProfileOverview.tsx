@@ -9,6 +9,7 @@ import { useCvDraft } from './cvDraft'
 import { proposalCounts } from './cvMerge'
 import { DeriveMatching } from './DeriveMatching'
 import { AVAILABILITY_OPTIONS, SECTION_META, formatYears, labelOf } from './labels'
+import { SkillGapCard } from './SkillGapCard'
 import { useCvImport } from './useCvImport'
 
 const SECTION_ORDER: readonly CareerSectionKey[] = ['personal', 'education', 'experience', 'skills', 'languages', 'certifications', 'projects']
@@ -89,6 +90,7 @@ function Overview({ career }: { career: Career }) {
   return (
     <div className="space-y-5">
       <Completeness career={career} />
+      <SkillGapCard />
       <Card className="space-y-4 p-5 sm:p-6">
         <div>
           <h2 className="text-subhead font-semibold text-fg">Import from CV</h2>

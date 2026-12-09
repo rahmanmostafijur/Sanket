@@ -14,13 +14,14 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import create_model
+from pydantic import BaseModel, Field, create_model
 
 from sanket.api.deps import ApiContext, get_account_id, get_context
 from sanket.career import schemas, store
 from sanket.career.completeness import completeness_of, years_of_experience
 from sanket.career.matching import NothingToDeriveError, derive_draft
 from sanket.career.sections import ALL_SECTIONS, SectionSpec
+from sanket.career.skill_gap import skill_gap
 
 router = APIRouter(prefix="/career", tags=["career"])
 
@@ -45,6 +46,45 @@ def get_career(context: Context, account: AccountId, response: Response) -> sche
         projects=data.projects,
         completeness=completeness_of(data),
         years_of_experience=years_of_experience(data.experience),
+    )
+
+
+class MissingSkillOut(BaseModel):
+    skill: str
+    jobs: int = Field(description="How many of the counted jobs ask for it.")
+
+
+class SkillGapOut(BaseModel):
+    profile_skills: int = Field(description="Skills on your career profile.")
+    saved_jobs: int
+    top_matches: int = Field(description="Jobs from your best matches, at most 20.")
+    jobs: int = Field(description="Distinct jobs the counts come from.")
+    jobs_with_skills: int = Field(description="Of those, how many list any skills.")
+    missing: list[MissingSkillOut] = Field(
+        description="Skills those jobs ask for that your profile lacks, most asked first."
+    )
+
+
+@router.get(
+    "/skill-gap",
+    response_model=SkillGapOut,
+    summary="Skills your saved jobs and top matches ask for that you lack",
+    description=(
+        "Counted from the skills extracted from your saved jobs and your best matches, against "
+        "the skills on your career profile; nothing is generated. Empty when your career "
+        "profile has no skills."
+    ),
+)
+def get_skill_gap(context: Context, account: AccountId, response: Response) -> SkillGapOut:
+    gap = skill_gap(account, context.db_engine)
+    response.headers["Cache-Control"] = "no-store"
+    return SkillGapOut(
+        profile_skills=gap.profile_skills,
+        saved_jobs=gap.saved_jobs,
+        top_matches=gap.top_matches,
+        jobs=gap.jobs,
+        jobs_with_skills=gap.jobs_with_skills,
+        missing=[MissingSkillOut(skill=item.skill, jobs=item.jobs) for item in gap.missing],
     )
 
 

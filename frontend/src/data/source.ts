@@ -22,6 +22,7 @@ import type {
   SavedJobUpdate,
   SearchParams,
   SearchResponse,
+  SkillGap,
 } from '@/api/types'
 
 /** Where the UI reads its data: the Sanket API. Pages only talk to this interface. */
@@ -31,6 +32,7 @@ export interface DataSource {
   ask: (message: string, history: AskMessage[]) => Promise<AskResponse>
   getReminders: (signal?: AbortSignal) => Promise<DeadlineReminders>
   saveReminders: (reminders: DeadlineReminders) => Promise<DeadlineReminders>
+  getSkillGap: (signal?: AbortSignal) => Promise<SkillGap>
   getCareer: (signal?: AbortSignal) => Promise<Career>
   saveCareerPersonal: (personal: CareerPersonal) => Promise<CareerPersonal>
   replaceCareerList: <K extends CareerListKey>(section: K, items: CareerListInputs[K][]) => Promise<(CareerListInputs[K] & { id: number })[]>
@@ -68,6 +70,7 @@ export function apiSource(config: ApiConfig): DataSource {
     ask: (message, history) => api.askSanket(config, message, history),
     getReminders: (signal) => api.getReminders(config, signal),
     saveReminders: (reminders) => api.saveReminders(config, reminders),
+    getSkillGap: (signal) => api.getSkillGap(config, signal),
     getCareer: (signal) => api.getCareer(config, signal),
     saveCareerPersonal: (personal) => api.saveCareerPersonal(config, personal),
     replaceCareerList: (section, items) => api.replaceCareerList(config, section, items),

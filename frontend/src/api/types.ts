@@ -322,6 +322,23 @@ export interface AskResponse {
   jobs: Job[]
 }
 
+/** A skill that saved jobs and top matches ask for and the career profile lacks, with how many jobs ask for it. */
+export interface MissingSkill {
+  skill: string
+  jobs: number
+}
+
+/** `GET /career/skill-gap`. */
+export interface SkillGap {
+  profile_skills: number
+  saved_jobs: number
+  top_matches: number
+  /** Distinct jobs the counts come from, and how many of them list any skills. */
+  jobs: number
+  jobs_with_skills: number
+  missing: MissingSkill[]
+}
+
 export type Availability = 'immediately' | 'within_one_month' | 'open_to_offers' | 'not_looking'
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert'
 export type LanguageProficiency = 'basic' | 'conversational' | 'fluent' | 'native'

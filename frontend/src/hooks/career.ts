@@ -76,3 +76,15 @@ export function useSaveReminders() {
     onSettled: () => void client.invalidateQueries({ queryKey: ['reminders', key] }),
   })
 }
+
+/** The skills saved jobs and top matches ask for that the career profile lacks. */
+export function useSkillGap() {
+  const { source, key } = useDataSource()
+  const guest = useIsGuest()
+  return useQuery({
+    queryKey: ['skill-gap', key],
+    queryFn: ({ signal }) => source.getSkillGap(signal),
+    enabled: !guest,
+    retry: false,
+  })
+}

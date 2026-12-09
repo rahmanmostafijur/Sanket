@@ -25,6 +25,7 @@ import type {
   SearchParams,
   SearchResponse,
   StreamToken,
+  SkillGap,
 } from './types'
 
 /** Every call the frontend makes to the Sanket API. Paths match backend/src/sanket/api/routers. */
@@ -79,6 +80,11 @@ export function getReminders(config: ApiConfig, signal?: AbortSignal): Promise<D
 /** Replaces the deadline reminder setting. */
 export function saveReminders(config: ApiConfig, reminders: DeadlineReminders): Promise<DeadlineReminders> {
   return apiRequest(config, '/me/reminders', { method: 'PUT', body: reminders })
+}
+
+/** The skills the saved jobs and top matches ask for that the career profile lacks. */
+export function getSkillGap(config: ApiConfig, signal?: AbortSignal): Promise<SkillGap> {
+  return apiRequest(config, '/career/skill-gap', { signal })
 }
 
 /** The whole career profile; a new account gets empty values, a credential that is not an account a 404. */
