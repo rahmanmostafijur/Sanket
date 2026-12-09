@@ -4,6 +4,7 @@ import io
 import json
 import logging
 import sys
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -11,6 +12,7 @@ import pytest
 
 from sanket.observability.logs import (
     HANDLER_NAME,
+    MAX_REDACT_CHARS,
     JsonFormatter,
     TextFormatter,
     configure_logging,
@@ -159,3 +161,111 @@ def test_an_address_in_an_exception_is_masked_by_both_formatters() -> None:
     for line in (as_json, as_text):
         assert "ada.lovelace" not in line and "example.com" not in line
     assert "[email]" in json.loads(as_json)["exception"]
+
+
+# --- redaction takes linear time and scans a bounded length -------------------------------------
+
+LONG = 200_000
+# "well under 50 ms": a request path is passed to `redact` by the access log, so it must not
+# be possible to make a log line expensive by sending a long one.
+BUDGET_SECONDS = 0.05
+
+
+def seconds_to_redact(text: str) -> float:
+    started = time.perf_counter()
+    redact(text)
+    return time.perf_counter() - started
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a" * LONG,
+        "a@" * (LONG // 2),
+        "a." * (LONG // 2),
+        "a@a." * (LONG // 4),
+        "." * LONG,
+        "a" * (LONG - 1) + "@",
+        "@" + "a" * (LONG - 1),
+        "a@" + "b" * (LONG - 2),
+        "a@" + "b." * (LONG // 2 - 1),
+        "://" + "a" * (LONG - 3),
+        "password" + " " * (LONG - 8),
+        "Bearer " + "a" * (LONG - 7),
+    ],
+    ids=[
+        "repeated-char",
+        "repeated-a-at",
+        "repeated-a-dot",
+        "repeated-a-at-a-dot",
+        "only-dots",
+        "run-then-at",
+        "at-then-run",
+        "domain-without-dot",
+        "long-domain-chain",
+        "url-scheme-then-run",
+        "keyword-then-spaces",
+        "bearer-then-run",
+    ],
+)
+def test_a_200000_character_text_is_redacted_in_well_under_50_ms(text: str) -> None:
+    assert len(text) == LONG
+
+    assert min(seconds_to_redact(text) for _ in range(3)) < BUDGET_SECONDS
+
+
+def test_the_time_to_redact_does_not_grow_with_the_length_of_a_run_of_address_characters() -> None:
+    small = min(seconds_to_redact("a." * 5_000) for _ in range(3))
+    large = min(seconds_to_redact("a." * 15_000) for _ in range(3))
+
+    # Three times the input: a quadratic scan would take about nine times as long.
+    assert large < max(small * 6, 0.002)
+
+
+def test_only_the_first_characters_are_scanned_and_the_rest_is_counted_not_logged() -> None:
+    head = "x" * (MAX_REDACT_CHARS - 5) + " a@b."
+    text = head + "c" + "secret-tail-" * 1000
+
+    masked = redact(text)
+
+    assert masked.startswith("x" * 100)
+    assert "secret-tail" not in masked
+    assert masked.endswith(f"[{len(text) - MAX_REDACT_CHARS} more characters not logged]")
+
+
+def test_an_address_inside_the_scanned_length_is_still_masked_in_a_long_text() -> None:
+    text = "ada.lovelace@example.com " + "y" * 100_000
+
+    masked = redact(text)
+
+    assert masked.startswith("[email] yyy")
+    assert "ada.lovelace" not in masked
+
+
+def test_a_secret_at_the_end_of_the_scanned_length_is_masked_not_cut_open() -> None:
+    text = (
+        "z" * (MAX_REDACT_CHARS - 40)
+        + " Bearer abcdefghijklmnopqrstuvwxyz0123456789ABCDEF "
+        + "q" * 500
+    )
+
+    masked = redact(text)
+
+    assert "abcdefghijklmnop" not in masked
+
+
+def test_a_text_within_the_limit_is_returned_as_before() -> None:
+    text = "x" * MAX_REDACT_CHARS
+
+    assert redact(text) == text
+    assert "more characters" not in redact(text)
+
+
+def test_the_access_log_path_is_bounded_by_the_json_formatter_too() -> None:
+    long_path = "/" + "a." * 100_000
+    started = time.perf_counter()
+
+    line = JsonFormatter().format(record("GET %s 200", long_path))
+
+    assert time.perf_counter() - started < BUDGET_SECONDS
+    assert json.loads(line)["message"].endswith("more characters not logged]")

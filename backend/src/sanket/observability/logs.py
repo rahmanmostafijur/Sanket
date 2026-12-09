@@ -43,7 +43,16 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 # An email address is personal data: a library's error text (an SMTP "recipient refused", a
 # database error that quotes a value) must not carry one into the logs. Runs last, so the
 # "user:***@host" left by the connection-URL rule above is not taken for one.
-_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+")
+#
+# The lookbehind is what keeps this linear. Without it a match is tried from every position of a
+# long run of address characters ("aaaa...", "a.a.a....") and each try reads on to the end of the
+# run, which is quadratic: a request path of 20,000 such characters took a second. With it a
+# match can only start where a run starts, so each character is read a bounded number of times.
+_EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+")
+# No log line needs more than this many characters scanned. A longer text (a request path or an
+# error text an attacker controls) is cut here, and what is cut is not logged at all, so cutting
+# can never let something through that scanning would have masked.
+MAX_REDACT_CHARS = 16_384
 _SENSITIVE_KEY = re.compile(r"(?i)password|passwd|secret|token|api[_-]?key|authorization|cookie")
 _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {
     "message",
@@ -53,9 +62,15 @@ _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", (), None)._
 
 
 def redact(text: str) -> str:
+    """The text with secrets and email addresses masked. Only the first `MAX_REDACT_CHARS`
+    characters are kept, followed by a note of how many were left out."""
+    left_out = len(text) - MAX_REDACT_CHARS
+    if left_out > 0:
+        text = text[:MAX_REDACT_CHARS]
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
-    return _EMAIL.sub(REDACTED_EMAIL, text)
+    text = _EMAIL.sub(REDACTED_EMAIL, text)
+    return f"{text} [{left_out} more characters not logged]" if left_out > 0 else text
 
 
 def _safe_value(key: str, value: Any) -> Any:
