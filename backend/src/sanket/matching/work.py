@@ -187,6 +187,24 @@ def profile_work(
     ]
 
 
+def count_ready_profiles(conn: Connection, spec: EmbeddingSpec) -> int:
+    """How many profiles a job can be matched against: active, embedded for `spec` and ready.
+    This is the set `nearest_profiles` draws from, so with none of them matching a job
+    evaluates nobody and writes nothing."""
+    stmt = (
+        select(func.count())
+        .select_from(Profile)
+        .join(ProfileEmbedding, ProfileEmbedding.profile_id == Profile.id)
+        .where(
+            ProfileEmbedding.model_name == spec.model_name,
+            ProfileEmbedding.model_version == spec.model_version,
+            Profile.active.is_(True),
+            Profile.embedding_status == EmbeddingStatus.READY,
+        )
+    )
+    return int(conn.execute(stmt).scalar_one())
+
+
 @dataclass(frozen=True)
 class PendingJob:
     """A live job whose current embedding has not been matched yet (see `JobMatchProgress`)."""

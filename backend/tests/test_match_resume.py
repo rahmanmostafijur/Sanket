@@ -13,8 +13,8 @@ from sqlalchemy import Engine, select, update
 from sanket.config import Settings
 from sanket.matching.__main__ import parse_args
 from sanket.matching.service import match_job
-from sanket.models import JobEmbedding, JobMatchProgress
-from tests.match_helpers import index_all, seed_job
+from sanket.models import JobEmbedding, JobMatchProgress, Profile
+from tests.match_helpers import add_profile, index_all, seed_job
 from tests.test_match_cli import NOW, SETTINGS, run
 
 JOBS = 5
@@ -38,8 +38,11 @@ class TickingClock:
         return value
 
 
-def seeded(engine: Engine, count: int = JOBS) -> list[int]:
-    """Jobs with embeddings, oldest embedded first: a later id is a more recent embedding."""
+def seeded(engine: Engine, count: int = JOBS, *, ready_profile: bool = True) -> list[int]:
+    """Jobs with embeddings, oldest embedded first: a later id is a more recent embedding, and
+    one ready profile for them to be matched against (a run does nothing without one)."""
+    if ready_profile:
+        add_profile(engine)
     ids = [seed_job(engine, title=f"Backend Engineer {n}") for n in range(count)]
     index_all(engine)
     with engine.begin() as conn:
@@ -390,3 +393,70 @@ def test_the_matching_step_comes_after_ingest_extraction_and_indexing() -> None:
     # earlier steps wrote in the database; and `!cancelled()` lets it run after an earlier failure.
     assert text.rstrip().splitlines()[-1].strip().startswith("run: python -m sanket.matching")
     assert "if: ${{ !cancelled()" in _match_step()
+
+
+# --- nothing to match against ------------------------------------------------------------------
+
+
+def test_with_no_ready_profile_nothing_is_read_or_recorded_and_the_exit_is_zero(
+    clean_db: Engine, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seeded(clean_db, ready_profile=False)
+    touched: list[str] = []
+
+    def match(*args: Any, **kwargs: Any) -> None:
+        touched.append("match")
+
+    def read(*args: Any, **kwargs: Any) -> list[Any]:
+        touched.append("read")
+        return []
+
+    monkeypatch.setattr(MATCH_JOB, match)
+    monkeypatch.setattr("sanket.matching.resume.pending_job_work", read)
+
+    code = resume(clean_db, "--budget-seconds", "100")
+
+    assert code == 0
+    assert "no ready profiles, nothing to do" in caplog.text
+    assert touched == [] and progress(clean_db) == {}
+    assert "partial:" not in caplog.text and "rematch mode=apply-resume" not in caplog.text
+
+
+def test_a_profile_that_is_not_ready_or_not_active_does_not_count(
+    clean_db: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    add_profile(clean_db, name="Not embedded yet", embed=False)
+    switched_off = add_profile(clean_db, name="Switched off")
+    with clean_db.begin() as conn:
+        conn.execute(update(Profile).where(Profile.id == switched_off.id).values(active=False))
+    seeded(clean_db, ready_profile=False)
+
+    code = resume(clean_db, "--budget-seconds", "100")
+
+    assert code == 0
+    assert "no ready profiles, nothing to do" in caplog.text
+    assert progress(clean_db) == {}
+
+
+def test_a_dry_run_with_no_ready_profile_says_so_too(
+    clean_db: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    seeded(clean_db, ready_profile=False)
+
+    code = run(["rematch", "--all-jobs", "--resume"], clean_db)
+
+    assert code == 0
+    assert "no ready profiles, nothing to do" in caplog.text
+
+
+def test_once_a_profile_is_ready_the_jobs_are_matched_as_usual(
+    clean_db: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    ids = seeded(clean_db, 2, ready_profile=False)
+    resume(clean_db, "--budget-seconds", "100")
+    assert progress(clean_db) == {}
+
+    add_profile(clean_db)
+    resume(clean_db, "--budget-seconds", "100")
+
+    assert set(progress(clean_db)) == set(ids)

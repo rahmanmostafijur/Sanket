@@ -38,6 +38,7 @@ from sanket.matching.tasks import MatchTaskDeps, build_registry, gemini_client_f
 from sanket.matching.work import (
     WorkItem,
     count_pending_jobs,
+    count_ready_profiles,
     describe,
     embed_work,
     job_exists,
@@ -238,6 +239,14 @@ def _execute_resume(args: argparse.Namespace, ctx: CliContext) -> int:
     code is non-zero only when a job failed."""
     spec = config_from_settings(ctx.config).spec
     since = ctx.now - timedelta(days=args.since_days) if args.since_days else None
+    with ctx.db_engine.connect() as conn:
+        ready = count_ready_profiles(conn, spec)
+    if not ready:
+        # Matching a job evaluates the ready profiles and nobody else. With none it would only
+        # read every job to find that out, and record all of them as matched: a profile that
+        # becomes ready later is matched against the recent jobs by its own task.
+        logger.info("no ready profiles, nothing to do")
+        return 0
     if not args.apply:
         with ctx.db_engine.connect() as conn:
             waiting = count_pending_jobs(conn, spec, since)
