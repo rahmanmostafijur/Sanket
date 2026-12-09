@@ -17,15 +17,17 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import IntegrityError
 
 from sanket.db import engine
 from sanket.models import EmbeddingStatus
 from sanket.profiles.criteria import ProfileWrite, criteria_of
 from sanket.profiles.store import (
+    Claim,
     ProfileRow,
     ProfileValues,
+    claim_retry,
     count_profiles,
     delete_profile,
     get_profile,
@@ -35,6 +37,7 @@ from sanket.profiles.store import (
     lock_owner,
     replace_profile,
     reset_failed_embedding,
+    stamp_retry,
 )
 from sanket.profiles.text import build_profile_text, content_hash
 from sanket.queue.base import DeadLetterForgetter, TaskQueue
@@ -150,16 +153,44 @@ def retry_matching(
     queued is a failed embedding shown as pending again: when nothing could be queued the
     profile keeps the state it had. Raises `ProfileNotFoundError` (also for another owner's
     profile) and `MatchingUnavailableError` when nothing could be queued."""
-    profile = get(owner_id, profile_id, db_engine)
-    if queue is None or not _forget_dead_letters(queue, profile):
+    seen = get(owner_id, profile_id, db_engine)  # not found, also for another owner's profile
+    if queue is None:
+        raise MatchingUnavailableError("matching cannot be queued right now")
+    # One retry of a profile at a time. A second call made meanwhile waits for the first. When
+    # the first got its work queued, the second answers from what it left: it neither drops the
+    # dead letters again (which could delete the run the first call has just queued) nor queues
+    # anything twice. When the first failed to queue anything, the second does the retry itself,
+    # once, so a caller who lost the race is not told "accepted" about work nobody queued. A call
+    # that is still kept waiting after a few seconds answers as if the other call had succeeded.
+    with db_engine.connect() as conn:
+        claim = claim_retry(conn, profile_id)
+        if claim is Claim.HELD or (claim is Claim.WAITED and not _was_retried(conn, seen)):
+            _queue_again(conn, queue, owner_id, profile_id)
+            stamp_retry(conn, profile_id)
+            conn.commit()
+    return get(owner_id, profile_id, db_engine)
+
+
+def _was_retried(conn: Connection, seen: ProfileRow) -> bool:
+    """Whether the call that held the retry lock got its work queued: it stamps the profile
+    then, and `seen` is the profile as this call read it before waiting."""
+    current = get_profile(conn, seen.owner_id, seen.id)
+    return current is not None and current.updated_at != seen.updated_at
+
+
+def _queue_again(conn: Connection, queue: TaskQueue, owner_id: str, profile_id: int) -> None:
+    profile = get_profile(conn, owner_id, profile_id)
+    if profile is None:
+        raise ProfileNotFoundError(profile_id)
+    if not _forget_dead_letters(queue, profile):
         raise MatchingUnavailableError("matching cannot be queued right now")
     embedding = schedule_embedding(queue, profile)
     matching = schedule_matching(queue, profile)
     if not (embedding or matching):
         raise MatchingUnavailableError("matching cannot be queued right now")
-    with db_engine.begin() as conn:
-        reset_failed_embedding(conn, owner_id, profile_id)
-    return get(owner_id, profile_id, db_engine)
+    # A compare-and-set on the state read above: when a worker has already failed the run just
+    # queued, the profile stays failed instead of being shown as pending with nothing to run.
+    reset_failed_embedding(conn, owner_id, profile_id, seen_updated_at=profile.updated_at)
 
 
 def _forget_dead_letters(queue: TaskQueue, profile: ProfileRow) -> bool:

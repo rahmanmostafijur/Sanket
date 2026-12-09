@@ -102,6 +102,39 @@ unless `--apply` is given and log their counts (`selected`, `queued`, `duplicate
 immediately instead of being retried with backoff. Tasks already pending are counted as
 `duplicate`, not queued twice.
 
+### Matching in bounded runs
+
+```bash
+python -m sanket.matching rematch --all-jobs --resume --apply --inline
+```
+
+This is what the Ingest workflow runs, as its last step. A live job is *pending* when it has
+no row in `job_match_progress` for its current embedding, however old it is. `--resume` works
+through the pending jobs newest first, in batches, and records each job it has matched (with
+the embedding hash it matched) in that table. When the time budget runs out it stops cleanly,
+logs `partial: N jobs left` and exits 0; the next run skips what is recorded and continues
+with the rest, so a backlog is worked off over several runs and no job drops out of reach with
+age. A job whose embedding changed is pending again. `--since-days N` still narrows a manual
+run to recently embedded jobs, but the workflow does not use it.
+
+With no active, embedded, ready profile there is nothing to match a job against, so the run
+logs `no ready profiles, nothing to do`, exits 0 and reads no job. Nothing is recorded, and a
+profile that becomes ready later is matched against the recent jobs by its own task.
+
+The exit code is non-zero only when a job failed (it stays unrecorded and is tried again by
+the next run) or the database could not be read. A job that fails every time is tried on every
+run, so each Ingest run ends red until it is fixed. `--resume` needs `--all-jobs` and, with
+`--apply`, `--inline`. `--budget-seconds` (default `MATCH_BUDGET_SECONDS`, 360) and
+`--batch-size` (default `MATCH_BATCH_SIZE`, 25) override the settings. The table comes from the
+migration `7cdd1be5f9c6`; run migrations before the first `--resume` run.
+
+**In the workflow.** The step is not `continue-on-error`: a failure, or a timeout, turns the
+run red. It is the last step, after ingest, extraction and indexing, and those have already
+committed their work to the database by then, so their results stand either way. (Indexing
+keeps `continue-on-error`: an embedding quota running out must not hide a good run.) The step
+timeout (10 minutes) must stay longer than the budget. `--resume` does not withdraw the
+matches of jobs that are no longer live; `rematch --all-jobs --apply` does.
+
 ## Without Redis
 
 Nothing breaks. Profiles are saved and stay `pending`, indexing runs as before and

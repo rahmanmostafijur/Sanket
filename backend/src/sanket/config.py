@@ -190,6 +190,11 @@ class Settings(BaseSettings):
     match_max_jobs_per_profile: int = Field(default=200, ge=1, le=5000)
     # Jobs read for skills when a profile is matched (the best MATCH_MAX_JOBS_PER_PROFILE stay).
     match_max_skill_candidates: int = Field(default=3000, ge=1, le=20000)
+    # `python -m sanket.matching rematch --all-jobs --resume`: how long one run may match jobs
+    # before it stops and leaves the rest for the next run, and how many jobs it reads at a time
+    # (and so the most that can be matched but not yet recorded if the process is killed).
+    match_budget_seconds: int = Field(default=360, ge=1, le=86400)
+    match_batch_size: int = Field(default=25, ge=1, le=1000)
 
     # The live match feed (see docs/adr/0007-live-match-feed.md). The worker publishes each new
     # match to a Redis channel per profile (`<prefix>:<profile id>`); the API streams them as

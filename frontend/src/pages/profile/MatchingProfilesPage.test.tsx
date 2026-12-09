@@ -202,6 +202,29 @@ describe('a profile whose matching is delayed', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
 
+  it('keeps what is being typed when the retry moves the profile on', async () => {
+    let retried = false
+    stubApi({
+      'GET /me': reply(200, ME),
+      'GET /profiles': async () =>
+        reply(200, { items: [retried ? { ...PROFILE, matching_status: 'preparing', updated_at: '2026-11-21T10:05:00Z' } : delayed] }),
+      'POST /profiles/1/retry-matching': async () => {
+        retried = true
+        return reply(202, { ...PROFILE, matching_status: 'preparing', updated_at: '2026-11-21T10:05:00Z' })
+      },
+    })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Basics' })
+    const user = userEvent.setup({ delay: null })
+    await user.clear(screen.getByLabelText('What you are looking for'))
+    await user.paste('Something I am still writing')
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    await screen.findByText('Scoring the jobs we already have. This takes a moment.')
+
+    expect(screen.getByLabelText('What you are looking for')).toHaveValue('Something I am still writing')
+  })
+
   it('says so, and keeps Retry, when the API refuses', async () => {
     stubApi({
       'GET /me': reply(200, ME),

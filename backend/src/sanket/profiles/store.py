@@ -6,17 +6,21 @@ by it, so a profile of another owner is simply not found. Functions without an `
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Connection, case, delete, func, null, select, update
+from sqlalchemy import Connection, case, delete, func, null, select, text, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import OperationalError
 
 from sanket.accounts.identity import user_id_of
 from sanket.embeddings.client import EmbeddingSpec
 from sanket.models import EmbeddingStatus, Profile, ProfileEmbedding
 
 MAX_ERROR_CHARS = 500
+# How long a retry waits for another retry of the same profile to finish before it gives up waiting.
+RETRY_LOCK_WAIT_MS = 5000
 
 
 @dataclass(frozen=True)
@@ -184,6 +188,13 @@ def write_embedding(
     )
 
 
+def _next_version() -> Any:
+    """The `updated_at` a status write stores: the time of the write, and always later than the
+    value it replaces, even for two writes within the same microsecond. Every write of the
+    embedding status moves it, which makes it the version `reset_failed_embedding` compares."""
+    return func.greatest(func.clock_timestamp(), Profile.updated_at + timedelta(microseconds=1))
+
+
 def mark_embedding(
     conn: Connection,
     profile_id: int,
@@ -192,30 +203,72 @@ def mark_embedding(
     error: str | None = None,
 ) -> bool:
     """Set the embedding status of the profile, but only while it still has the content that
-    was embedded (`profile_hash`): a save made meanwhile keeps its `pending`."""
+    was embedded (`profile_hash`): a save made meanwhile keeps its `pending`. Moves `updated_at`
+    forward, so a reader that saw the earlier status can tell it has changed."""
     stmt = (
         update(Profile)
         .where(Profile.id == profile_id, Profile.content_hash == profile_hash)
         .values(
-            embedding_status=status, embedding_error=(error or None) and error[:MAX_ERROR_CHARS]
+            embedding_status=status,
+            embedding_error=(error or None) and error[:MAX_ERROR_CHARS],
+            updated_at=_next_version(),
         )
     )
     return bool(conn.execute(stmt).rowcount)
 
 
-def reset_failed_embedding(conn: Connection, owner_id: str, profile_id: int) -> bool:
+def reset_failed_embedding(
+    conn: Connection, owner_id: str, profile_id: int, *, seen_updated_at: datetime
+) -> bool:
     """Put a `failed` embedding back to `pending` (error cleared), for the owner's profile, so a
-    new attempt is shown as under way. False when there was nothing to reset."""
+    new attempt is shown as under way. A compare-and-set: it applies only while the profile still
+    has the `updated_at` the caller read, so when a worker failed the new attempt in the
+    meantime (a status write moves `updated_at`) this reset loses and the failure stays. False
+    when there was nothing to reset, or it lost."""
     stmt = (
         update(Profile)
         .where(
             Profile.id == profile_id,
             Profile.owner_id == owner_id,
             Profile.embedding_status == EmbeddingStatus.FAILED,
+            Profile.updated_at == seen_updated_at,
         )
-        .values(embedding_status=EmbeddingStatus.PENDING, embedding_error=None)
+        .values(
+            embedding_status=EmbeddingStatus.PENDING,
+            embedding_error=None,
+            updated_at=_next_version(),
+        )
     )
     return bool(conn.execute(stmt).rowcount)
+
+
+class Claim(StrEnum):
+    HELD = "held"  # nobody else was retrying: this call holds the lock
+    WAITED = "waited"  # another call was; it has finished, and this call now holds the lock
+    BUSY = "busy"  # another call still holds the lock after the wait; this call holds nothing
+
+
+def claim_retry(conn: Connection, profile_id: int) -> Claim:
+    """Take the profile's retry lock for the rest of the transaction. When another call holds it,
+    wait (a few seconds at most) for that call to finish and take it over: the caller then holds
+    the lock and can tell from the profile what the other call did (`stamp_retry`)."""
+    key = func.hashtext(f"profile-retry:{profile_id}")
+    if conn.execute(select(func.pg_try_advisory_xact_lock(key))).scalar_one():
+        return Claim.HELD
+    conn.execute(text(f"SET LOCAL lock_timeout = '{RETRY_LOCK_WAIT_MS}ms'"))
+    try:
+        conn.execute(select(func.pg_advisory_xact_lock(key)))
+    except OperationalError:  # still held: whoever holds it is slow, and is doing the work
+        conn.rollback()
+        return Claim.BUSY
+    return Claim.WAITED
+
+
+def stamp_retry(conn: Connection, profile_id: int) -> None:
+    """Move `updated_at` forward once a retry has queued its work. A call that waited for the
+    lock compares it with what it read before waiting: moved means the other call got its work
+    queued (the stamp is committed with the lock released), unmoved means it did not."""
+    conn.execute(update(Profile).where(Profile.id == profile_id).values(updated_at=_next_version()))
 
 
 def mark_matched(

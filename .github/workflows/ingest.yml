@@ -45,8 +45,8 @@ jobs:
         run: python -m sanket.extraction.runner
       # The matcher only sees jobs with an embedding, and nothing queues matching here (no
       # Redis), so index what ingest and extraction changed, then match those jobs inline.
-      # Both run only with a Gemini key, and a failure in either (an embedding quota running
-      # out, for example) never fails the run: the jobs stay pending for the next one.
+      # Both run only with a Gemini key. Indexing may fail without failing the run (an embedding
+      # quota running out, for example): the jobs stay pending for the next one. Matching may not.
       - name: Index new and changed jobs
         if: ${{ !cancelled() && env.HAS_GEMINI_KEY == 'true' }}
         continue-on-error: true
@@ -54,8 +54,16 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python -m sanket.indexing --apply --limit 500
+      # Bounded: --resume matches the jobs that have no row in job_match_progress for their
+      # current embedding, newest first, whatever their age, and stops starting jobs once
+      # MATCH_BUDGET_SECONDS have passed, logging "partial: N jobs left" and exiting 0; the next
+      # run continues with them. With no ready profile it does nothing. The step timeout is only
+      # a backstop and must stay longer than the budget. Needs migration 7cdd1be5f9c6.
+      # Deliberately not continue-on-error: this is the last step, so a failure or a timeout
+      # turns the run red while everything the steps above wrote stays in the database.
       - name: Match newly indexed jobs
         if: ${{ !cancelled() && env.HAS_GEMINI_KEY == 'true' }}
-        continue-on-error: true
         timeout-minutes: 10
-        run: python -m sanket.matching rematch --all-jobs --since-days 1 --apply --inline
+        env:
+          MATCH_BUDGET_SECONDS: "360"
+        run: python -m sanket.matching rematch --all-jobs --resume --apply --inline

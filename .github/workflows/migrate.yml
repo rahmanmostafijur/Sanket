@@ -1,20 +1,44 @@
 name: Migrate production database
 
+# Two modes. "check" (the default) only reads: it prints the revision the database is at, the
+# latest revision in this checkout, the revisions still to be applied with their dates and
+# file names, and whether every table and column the models define exists. "apply" runs
+# `alembic upgrade head`, and only when `confirm` is exactly "apply-to-production".
+# Order of work: docs/deploy.md ("Migrating the production database").
+# Nothing here prints the database URL, host, user or any other secret: failures go through
+# sanket.migration_status, which removes the connection details from what it says.
+
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "check: change nothing and report. apply: run the migrations."
+        type: choice
+        options:
+          - check
+          - apply
+        default: check
       confirm:
-        description: 'Type "migrate" to run alembic upgrade head against production'
-        required: true
+        description: 'Only for apply: type apply-to-production exactly'
+        type: string
+        required: false
+        default: ""
 
+permissions:
+  contents: read
+
+# One group for everything that uses the production database, shared with the Ingest workflow:
+# a migration never runs while an ingestion does, nor the other way round. A run that has to
+# wait is queued, never cancelled (GitHub keeps one waiting run per group: a third one replaces
+# the waiting second).
 concurrency:
   group: prod-db
   cancel-in-progress: false
 
 jobs:
   migrate:
-    if: ${{ inputs.confirm == 'migrate' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     defaults:
@@ -22,10 +46,22 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      # GitHub compares strings without regard to case; the script below is the exact check.
+      - name: Refuse to apply without the confirmation
+        if: ${{ inputs.mode == 'apply' && inputs.confirm != 'apply-to-production' }}
+        run: |
+          echo 'Refused: mode apply needs the confirmation apply-to-production, exactly.'
+          echo 'Nothing was done. Run again in check mode, or type the confirmation.'
+          exit 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -e .
-      - run: alembic current
-      - run: alembic upgrade head
-      - run: alembic current
+      - name: Check the database (changes nothing)
+        if: ${{ inputs.mode != 'apply' }}
+        run: python -m sanket.migration_status
+      - name: Apply the migrations
+        if: ${{ inputs.mode == 'apply' }}
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: python -m sanket.migration_status --apply --confirm "$CONFIRM"

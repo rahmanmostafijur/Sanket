@@ -32,6 +32,11 @@ def test_a_complete_production_mail_setup_starts() -> None:
     ("overrides", "expected"),
     [
         ({"mail_from": None}, "MAIL_FROM is required"),
+        ({"mail_from": "no%reply@sanket.example.org"}, "MAIL_FROM is not a valid email address"),
+        ({"mail_from": "Sanket <no-reply@sanket.example.org>"}, "MAIL_FROM is not a valid email"),
+        ({"mail_from": "no-reply"}, "MAIL_FROM is not a valid email address"),
+        ({"contact_email": "inbox%x@example.org"}, "CONTACT_EMAIL is not a valid email address"),
+        ({"contact_email": "a@example.org, b@example.org"}, "CONTACT_EMAIL is not a valid email"),
         ({"public_base_url": None}, "PUBLIC_BASE_URL is required"),
         ({"public_base_url": "sanket.example.org"}, "PUBLIC_BASE_URL has no scheme"),
         ({"public_base_url": "localhost:8080"}, "PUBLIC_BASE_URL has no scheme"),
@@ -47,6 +52,26 @@ def test_production_refuses_each_bad_mail_setting(overrides: dict[str, Any], exp
 
     assert expected in str(caught.value)
     assert len(caught.value.problems) == 1
+
+
+def test_a_valid_contact_email_and_none_at_all_both_start() -> None:
+    check_api(production(contact_email="inbox@sanket.example.org"))
+    check_api(production(contact_email=None))
+
+
+def test_a_bad_address_is_reported_by_setting_name_and_never_by_value() -> None:
+    with pytest.raises(ConfigError) as caught:
+        check_api(production(mail_from="bad%sender@x.example", contact_email="bad%inbox@x.example"))
+
+    message = str(caught.value)
+    assert "MAIL_FROM is not a valid email address" in message
+    assert "CONTACT_EMAIL is not a valid email address" in message
+    assert "bad%" not in message
+    assert len(message.splitlines()) == 1
+
+
+def test_the_address_checks_are_for_production_only() -> None:
+    check_api(settings(environment="development", mail_from="a%b", contact_email="not an address"))
 
 
 def test_every_mail_problem_is_reported_together_without_values() -> None:

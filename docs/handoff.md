@@ -56,10 +56,12 @@ alembic heads
 
 If `alembic current` is behind `alembic heads` (for example `bc1e664ce683`, saved jobs, is
 missing), do not run alembic against Neon by hand: run the "Migrate production database"
-workflow and wait for it to finish, then check again.
+workflow (check first, then apply; docs/deploy.md, "Migrating the production database") and
+wait for it to finish, then check again.
 
 ```bash
-gh workflow run migrate.yml -f confirm=migrate
+gh workflow run migrate.yml -f mode=check                                   # read only
+gh workflow run migrate.yml -f mode=apply -f confirm=apply-to-production   # after a backup
 gh run watch "$(gh run list --workflow=migrate.yml -L 1 --json databaseId -q '.[0].databaseId')"
 ```
 

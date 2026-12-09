@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Connection, exists, func, or_, select
+from sqlalchemy import Connection, exists, func, or_, select, tuple_
+from sqlalchemy.dialects.postgresql import insert
 
 from sanket.embeddings.client import EmbeddingSpec
 from sanket.models import (
@@ -19,6 +20,7 @@ from sanket.models import (
     Job,
     JobEmbedding,
     JobMatch,
+    JobMatchProgress,
     MatchStatus,
     Profile,
     ProfileEmbedding,
@@ -183,6 +185,101 @@ def profile_work(
         _profile_item(row.id, row.content_hash, row.embedding_hash or NO_EMBEDDING)
         for row in conn.execute(stmt)
     ]
+
+
+def count_ready_profiles(conn: Connection, spec: EmbeddingSpec) -> int:
+    """How many profiles a job can be matched against: active, embedded for `spec` and ready.
+    This is the set `nearest_profiles` draws from, so with none of them matching a job
+    evaluates nobody and writes nothing."""
+    stmt = (
+        select(func.count())
+        .select_from(Profile)
+        .join(ProfileEmbedding, ProfileEmbedding.profile_id == Profile.id)
+        .where(
+            ProfileEmbedding.model_name == spec.model_name,
+            ProfileEmbedding.model_version == spec.model_version,
+            Profile.active.is_(True),
+            Profile.embedding_status == EmbeddingStatus.READY,
+        )
+    )
+    return int(conn.execute(stmt).scalar_one())
+
+
+@dataclass(frozen=True)
+class PendingJob:
+    """A live job whose current embedding has not been matched yet (see `JobMatchProgress`)."""
+
+    item: WorkItem
+    embedding_hash: str
+    updated_at: datetime
+
+    @property
+    def job_id(self) -> int:
+        return int(self.item.payload["job_id"])
+
+
+def _pending_jobs(spec: EmbeddingSpec, since: datetime | None) -> Any:
+    """Live jobs with an embedding for `spec` (changed since `since`, if given) that have no
+    progress row, or one for an older embedding of the job."""
+    stmt = (
+        select(JobEmbedding.job_id, JobEmbedding.content_hash, JobEmbedding.updated_at)
+        .join(Job, Job.id == JobEmbedding.job_id)
+        .outerjoin(JobMatchProgress, JobMatchProgress.job_id == JobEmbedding.job_id)
+        .where(
+            JobEmbedding.model_name == spec.model_name,
+            JobEmbedding.model_version == spec.model_version,
+            Job.posting_count > 0,
+            or_(
+                JobMatchProgress.job_id.is_(None),
+                JobMatchProgress.embedding_hash != JobEmbedding.content_hash,
+            ),
+        )
+    )
+    return stmt if since is None else stmt.where(JobEmbedding.updated_at >= since)
+
+
+def count_pending_jobs(conn: Connection, spec: EmbeddingSpec, since: datetime | None) -> int:
+    return int(
+        conn.execute(
+            select(func.count()).select_from(_pending_jobs(spec, since).subquery())
+        ).scalar_one()
+    )
+
+
+def pending_job_work(
+    conn: Connection,
+    spec: EmbeddingSpec,
+    *,
+    since: datetime | None,
+    limit: int,
+    after: tuple[datetime, int] | None = None,
+) -> list[PendingJob]:
+    """Up to `limit` pending jobs, the most recently embedded first. `after` is the
+    `(updated_at, job_id)` of the last job of the previous page: only jobs that come later in
+    this order are returned, so a job that failed is not offered again within one run."""
+    stmt = _pending_jobs(spec, since)
+    if after is not None:
+        stmt = stmt.where(tuple_(JobEmbedding.updated_at, JobEmbedding.job_id) < tuple_(*after))
+    stmt = stmt.order_by(JobEmbedding.updated_at.desc(), JobEmbedding.job_id.desc()).limit(limit)
+    return [
+        PendingJob(_job_item(row.job_id, row.content_hash), row.content_hash, row.updated_at)
+        for row in conn.execute(stmt)
+    ]
+
+
+def record_matched(conn: Connection, jobs: Sequence[PendingJob]) -> None:
+    """Remember that these jobs have been matched for the embedding they had."""
+    if not jobs:
+        return
+    stmt = insert(JobMatchProgress).values(
+        [{"job_id": job.job_id, "embedding_hash": job.embedding_hash} for job in jobs]
+    )
+    conn.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[JobMatchProgress.job_id],
+            set_={"embedding_hash": stmt.excluded.embedding_hash, "matched_at": func.now()},
+        )
+    )
 
 
 def describe(items: Sequence[WorkItem], limit: int = 10) -> str:

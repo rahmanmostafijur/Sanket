@@ -58,7 +58,7 @@ def test_an_email_is_trimmed_and_lower_cased() -> None:
         "x@yz.io",
         "ada+tag@example.com",
         "first.last@example.com",
-        "a+b_c%d-e@ex-ample.com",
+        "a+b_c-d-e@ex-ample.com",
         "UPPER.lower09@example.com",
         "a" * MAX_LOCAL_LENGTH + "@example.com",
         "a" * 64 + "@" + ".".join(["b" * 60, "c" * 60, "d" * 60, "e" * 6]),  # 254 characters
@@ -92,6 +92,10 @@ def test_ordinary_addresses_are_valid(email: str) -> None:
         "a(b)@example.com",
         "a[b]@example.com",
         "a:b@example.com",
+        # A percent sign: some mail servers read "a%b@host" as a route to "b".
+        "a%b@example.com",
+        "a%victim.example@example.com",
+        "%@example.com",
         "a\\b@example.com",
         "ada@example.com,other.com",
         "ada@exa;mple.com",

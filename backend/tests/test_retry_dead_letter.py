@@ -9,7 +9,9 @@ are skipped when no Redis is reachable or the database holds anything but RQ key
 
 import os
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from datetime import timedelta
+from typing import Any
 from urllib.parse import urlparse
 
 import pytest
@@ -17,13 +19,14 @@ from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import Engine, text
 
-from sanket.queue.base import TaskRegistry
+from sanket.profiles import service
+from sanket.queue.base import EnqueueResult, TaskRegistry
 from sanket.queue.config import QueueConfig
 from sanket.queue.rq_queue import RqTaskQueue
 from sanket.queue.runner import META_TASK
 from sanket.queue.tasks import TASK_EMBED_PROFILE, TASK_MATCH_PROFILE
-from tests.match_helpers import profile_client
-from tests.queue_helpers import run_burst
+from tests.match_helpers import OWNER, profile_client
+from tests.queue_helpers import GatedQueue, call_in_thread, run_burst
 from tests.test_match_tasks import build_registry, deps_for
 
 TEST_REDIS_URL = os.environ.get("TEST_REDIS_URL", "redis://127.0.0.1:6379/15")
@@ -115,3 +118,72 @@ def test_the_queued_retry_runs_and_embeds_the_profile(
 
     assert _embedding_status(clean_db, profile["id"]) == "ready"
     assert real_queue.health().dead_letters == 0
+
+
+def test_two_concurrent_retries_queue_one_run_and_the_second_deletes_nothing(
+    clean_db: Engine, real_queue: RqTaskQueue
+) -> None:
+    client = profile_client(clean_db, real_queue)
+    profile = client.post("/profiles", json=BODY).json()
+    run_burst(real_queue, _worker_without_embedding_key(clean_db))
+    assert real_queue.health().dead_letters == 1
+    gated = GatedQueue(real_queue)
+    answers: list[object] = []
+
+    def retry() -> object:
+        return service.retry_matching(OWNER, profile["id"], queue=gated, db_engine=clean_db)
+
+    first = call_in_thread(retry, answers)
+    assert gated.entered.wait(5), "the first retry never reached the queue"
+    # The first retry has dropped the dead letters and stopped before queueing the new run.
+    assert real_queue.health().dead_letters == 0
+    second = call_in_thread(retry, answers)
+    second.join(0.5)
+    assert second.is_alive(), "the second retry did not wait for the first"
+    gated.release.set()
+    first.join(10)
+    second.join(10)
+
+    assert not first.is_alive() and not second.is_alive()
+    assert [type(a).__name__ for a in answers] == ["ProfileRow", "ProfileRow"]
+    # One new embedding run and one matching run, both still there; the second call made no
+    # queue call at all, so it could not have dropped or replaced the run the first one queued.
+    assert _pending_task_names(real_queue).count(TASK_EMBED_PROFILE) == 1
+    assert _pending_task_names(real_queue).count(TASK_MATCH_PROFILE) == 1
+    assert real_queue.health().dead_letters == 0
+    assert gated.calls.count(f"forget:{TASK_EMBED_PROFILE}") == 1
+    assert gated.calls.count(f"enqueue:{TASK_EMBED_PROFILE}") == 1
+    assert _embedding_status(clean_db, profile["id"]) == "pending"
+
+
+def test_a_retry_whose_new_run_fails_at_once_in_real_rq_leaves_the_profile_failed(
+    clean_db: Engine, real_queue: RqTaskQueue
+) -> None:
+    client = profile_client(clean_db, real_queue)
+    profile = client.post("/profiles", json=BODY).json()
+    run_burst(real_queue, _worker_without_embedding_key(clean_db))
+
+    class WorkerRunsAtOnce(GatedQueue):
+        """After the new embedding run is queued, a worker takes it and fails it, before the
+        call that queued it goes on."""
+
+        def enqueue(
+            self,
+            task_name: str,
+            payload: Mapping[str, Any],
+            key: str | None = None,
+            delay: timedelta | None = None,
+        ) -> EnqueueResult:
+            result = super().enqueue(task_name, payload, key, delay)
+            if task_name == TASK_EMBED_PROFILE:
+                run_burst(real_queue, _worker_without_embedding_key(clean_db))
+            return result
+
+    queue = WorkerRunsAtOnce(real_queue)
+    queue.release.set()
+
+    row = service.retry_matching(OWNER, profile["id"], queue=queue, db_engine=clean_db)
+
+    assert row.embedding_status == "failed"
+    assert _embedding_status(clean_db, profile["id"]) == "failed"
+    assert real_queue.health().dead_letters == 1

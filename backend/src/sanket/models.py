@@ -335,6 +335,26 @@ class SavedSearchSent(Base):
     )
 
 
+class JobMatchProgress(Base):
+    """That a job has been matched against the profiles, and for which embedding of it.
+
+    `python -m sanket.matching rematch --all-jobs --resume` writes a row for every job it has
+    matched and skips a job whose row already holds the hash of its current embedding, so a run
+    that stopped at its time budget is continued by the next one and a job that has not changed
+    is not matched again. A job that is embedded again (a different `embedding_hash`) is pending
+    again. The row is deleted with the job."""
+
+    __tablename__ = "job_match_progress"
+
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("job.id", ondelete="CASCADE"), primary_key=True
+    )
+    embedding_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    matched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class ContactMessage(Base):
     """A message sent through the contact form. The sender's network address is not kept."""
 

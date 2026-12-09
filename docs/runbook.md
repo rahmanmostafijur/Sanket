@@ -40,8 +40,9 @@ Phase 8 added no migration. If a later phase adds one, it goes at the end of thi
 list. The head must be a single revision (`alembic heads` shows one line).
 
 Apply with the manually triggered **Migrate production database** workflow
-(type `migrate` to confirm), which runs `alembic current`, `alembic upgrade head`
-and `alembic current`. From a shell the equivalent is
+in `check` mode first (it changes nothing and lists what is pending), then in `apply` mode with
+`confirm` set to `apply-to-production`; the order, with the backup in between, is in
+`docs/deploy.md` ("Migrating the production database"). From a shell the equivalent is
 `DATABASE_URL=<direct url> alembic upgrade head`; in Compose, `docker compose run --rm migrate`.
 
 Verify:

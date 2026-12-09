@@ -14,16 +14,23 @@ function respond(status: number, body: unknown, headers: Record<string, string> 
   vi.stubGlobal('fetch', vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers })))
 }
 
+/** Fills the fields by pasting. Typing a value a character at a time costs a key event round
+ * trip each (about 12 ms in jsdom, and with the default delay a 15 ms timer tick on Windows on
+ * top), which put a test of about 75 characters past its 5 s limit when the whole suite ran
+ * at once. Typing is kept where the test is about typing. */
 async function fill(values: Partial<typeof VALID> = VALID): Promise<void> {
-  const user = userEvent.setup()
-  if (values.name) await user.type(screen.getByLabelText('Name'), values.name)
-  if (values.email) await user.type(screen.getByLabelText('Email'), values.email)
-  if (values.subject) await user.type(screen.getByLabelText('Subject'), values.subject)
-  if (values.message) await user.type(screen.getByLabelText('Message'), values.message)
+  const user = userEvent.setup({ delay: null })
+  const fields: [keyof typeof VALID, string][] = [['name', 'Name'], ['email', 'Email'], ['subject', 'Subject'], ['message', 'Message']]
+  for (const [key, label] of fields) {
+    const value = values[key]
+    if (!value) continue
+    await user.click(screen.getByLabelText(label))
+    await user.paste(value)
+  }
 }
 
 async function send(): Promise<void> {
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Send message' }))
+  await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Send message' }))
 }
 
 function sentBody(): Record<string, string> {
@@ -174,7 +181,7 @@ describe('ContactPage', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { finish = resolve })))
     renderContact()
     await fill()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const button = screen.getByRole('button', { name: 'Send message' })
 
     await user.dblClick(button)
