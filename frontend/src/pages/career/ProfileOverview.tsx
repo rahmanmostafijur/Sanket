@@ -44,7 +44,7 @@ function Completeness({ career }: { career: Career }) {
         <div>
           <dt className="text-[12.5px] text-subtle">Availability</dt>
           <dd className="mt-0.5 text-fg">
-            {availability || 'Not set'} <Link to="/profile/personal" className="ml-1 text-[13px] text-accent hover:underline">Change in Personal</Link>
+            {availability || 'Not set'} <Link to="/profile/personal" className="tap-target ml-1 text-[13px] text-accent hover:underline">Change in Personal</Link>
           </dd>
         </div>
         {career.years_of_experience !== null ? (
@@ -70,7 +70,7 @@ function ImportResult({ career, imported }: { career: Career; imported: boolean 
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
         {sections.map((key) => (
           <li key={key}>
-            <Link to={SECTION_META[key].path} className="font-medium text-accent hover:underline">{SECTION_META[key].label}</Link>
+            <Link to={SECTION_META[key].path} className="tap-target font-medium text-accent hover:underline">{SECTION_META[key].label}</Link>
             <span className="text-muted"> ({counts[key]})</span>
           </li>
         ))}

@@ -89,7 +89,7 @@ function PersonalRead({ personal }: { personal: CareerPersonal }) {
         <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px]">
           {links.map((link) => (
             <li key={link.key}>
-              <a href={href(personal[link.key])} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">{link.label}</a>
+              <a href={href(personal[link.key])} target="_blank" rel="noopener noreferrer" className="tap-target font-medium text-accent hover:underline">{link.label}</a>
             </li>
           ))}
         </ul>

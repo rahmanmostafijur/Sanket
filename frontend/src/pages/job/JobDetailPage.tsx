@@ -121,7 +121,7 @@ function DetailsTab({ job, detail, detailLoading }: { job: Job; detail: JobDetai
           </p>
         )}
         {url ? (
-          <a href={url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium text-accent hover:underline">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium text-accent hover:underline">
             <FileText className="size-4" /> Read the full description on {source} <ExternalLink className="size-3.5" />
           </a>
         ) : null}
@@ -163,7 +163,7 @@ function PostingRow({ posting }: { posting: JobPosting }) {
         <span className="min-w-0 truncate font-medium text-fg">{posting.name}</span>
         {posting.published_at ? <span className="shrink-0 text-[12.5px] text-muted">{relativeTime(posting.published_at)}</span> : null}
         {url ? (
-          <a href={url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex shrink-0 items-center gap-1 text-[13px] text-accent hover:underline">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target ml-auto inline-flex shrink-0 items-center gap-1 text-[13px] text-accent hover:underline">
             Original listing <ExternalLink className="size-3.5" />
           </a>
         ) : (
@@ -202,7 +202,7 @@ function SourceTab({ job, detail }: { job: Job; detail: JobDetail | null }) {
               <span className="size-2.5 rounded-full" style={{ background: sourceMeta(source.source)?.color }} />
               {source.name}
               {source.source === job.source && url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="tap-target ml-auto inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
                   Original listing <ExternalLink className="size-3.5" />
                 </a>
               ) : null}
@@ -222,7 +222,7 @@ function NotMatched() {
       <p className="mt-3 text-[14px] leading-relaxed text-muted">
         This job is not among your profile’s matches, so there is no score to show. Jobs are scored when they pass your profile’s filters and threshold.
       </p>
-      <Link to="/profile/matching" className="mt-4 inline-flex text-[13.5px] font-medium text-accent hover:underline">Review your profile →</Link>
+      <Link to="/profile/matching" className="tap-target mt-4 inline-flex text-[13.5px] font-medium text-accent hover:underline">Review your profile →</Link>
     </Card>
   )
 }

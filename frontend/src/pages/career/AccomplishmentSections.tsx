@@ -10,7 +10,7 @@ function href(url: string): string {
 }
 
 function OpenLink({ url }: { url: string }) {
-  return <a href={href(url)} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium text-accent hover:underline">Open link</a>
+  return <a href={href(url)} target="_blank" rel="noopener noreferrer" className="tap-target text-[13px] font-medium text-accent hover:underline">Open link</a>
 }
 
 function CertificationRead({ item }: { item: CertificationInput }) {

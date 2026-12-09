@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
 import { Footer } from '@/components/layout/Footer'
 import { Toaster } from '@/components/ui/Toaster'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card'
 
 interface AuthCardProps {
   title: string
@@ -23,14 +23,14 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
               <Link to="/" aria-label="Sanket home" rel="noreferrer">
                 <Logo />
               </Link>
-              <CardTitle className="text-xl font-semibold text-fg">{title}</CardTitle>
+              <h1 data-slot="card-title" className="text-xl font-semibold leading-snug text-fg">{title}</h1>
               {description ? <CardDescription className="text-muted">{description}</CardDescription> : null}
             </CardHeader>
             <CardContent>{children}</CardContent>
             {footer ? <CardFooter className="justify-center border-t border-line text-[13.5px] text-muted">{footer}</CardFooter> : null}
           </Card>
           <p className="text-center text-[13px] text-subtle">
-            <Link to="/" rel="noreferrer" className="hover:text-fg">Browse jobs without an account</Link>
+            <Link to="/" rel="noreferrer" className="tap-target hover:text-fg">Browse jobs without an account</Link>
           </p>
         </div>
       </main>

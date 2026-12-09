@@ -56,7 +56,7 @@ export default function SignInPage() {
       footer={
         <p>
           New to Sanket?{' '}
-          <Link to={SIGN_UP_PATH} state={fromState(location.state)} className="font-medium text-accent hover:underline">
+          <Link to={SIGN_UP_PATH} state={fromState(location.state)} className="tap-target font-medium text-accent hover:underline">
             Create an account
           </Link>
         </p>
@@ -90,7 +90,7 @@ export default function SignInPage() {
           />
         </Field>
         <p className="-mt-1 text-right text-[13px]">
-          <Link to={FORGOT_PASSWORD_PATH} state={fromState(location.state)} className="font-medium text-accent hover:underline">
+          <Link to={FORGOT_PASSWORD_PATH} state={fromState(location.state)} className="tap-target font-medium text-accent hover:underline">
             Forgot password?
           </Link>
         </p>

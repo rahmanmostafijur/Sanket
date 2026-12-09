@@ -63,7 +63,7 @@ export function SaveButton({ job, className }: { job: Job; className?: string })
         )
       }}
       className={cn(
-        'relative z-10 grid size-8 place-items-center rounded-lg transition-colors',
+        'relative z-10 grid size-10 place-items-center rounded-lg transition-colors sm:size-8',
         saved ? 'text-accent' : 'text-fg-2 hover:bg-elevated hover:text-fg',
         className,
       )}

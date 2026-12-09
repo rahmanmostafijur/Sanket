@@ -24,7 +24,7 @@
   --color-fg: #e7edf5;
   --color-fg-2: #c5cfdc;
   --color-muted: #94a3b8;
-  --color-subtle: #66758a;
+  --color-subtle: #8190a5;
 
   --color-accent: #b8f36b;
   --color-accent-strong: #c9ff7f;
@@ -99,9 +99,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  body {
-    overflow-x: hidden;
-  }
   ::selection {
     background: rgb(184 243 107 / 0.28);
     color: var(--color-fg);
@@ -139,10 +136,23 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+  /* A 40px touch target for a text link on phones; it grows the clickable box, not the text. */
+  @media (max-width: 639px) {
+    .tap-target {
+      padding-block: 0.75rem;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .animate-pulse-dot {
     animation: none;
   }
+}
+
+/* The in-app "Reduce motion" setting (Settings) sets data-motion on the root element. */
+:root[data-motion='reduced'] .skeleton,
+:root[data-motion='reduced'] .animate-pulse-dot {
+  animation: none;
 }

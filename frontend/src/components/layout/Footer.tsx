@@ -11,7 +11,7 @@ export function Footer({ className }: { className?: string }) {
         <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
           {FOOTER_LINKS.map((link) => (
             <li key={link.to}>
-              <Link to={link.to} className="transition-colors hover:text-fg">
+              <Link to={link.to} className="tap-target transition-colors hover:text-fg">
                 {link.label}
               </Link>
             </li>

@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
       footer={
         <p>
           Remembered it?{' '}
-          <Link to={SIGN_IN_PATH} state={fromState(location.state)} rel="noreferrer" className="font-medium text-accent hover:underline">
+          <Link to={SIGN_IN_PATH} state={fromState(location.state)} rel="noreferrer" className="tap-target font-medium text-accent hover:underline">
             Sign in
           </Link>
         </p>

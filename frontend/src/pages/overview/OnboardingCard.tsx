@@ -34,7 +34,7 @@ export function OnboardingCard({ onDismiss }: { onDismiss?: () => void }) {
         {STEPS.map((step, index) => (
           <li key={step.to} className="rounded-xl border border-line bg-surface/60 p-4">
             <p className="text-[12px] font-medium text-subtle">Step {index + 1}</p>
-            <Link to={step.to} className="mt-1 block text-[14px] font-semibold text-accent hover:underline">
+            <Link to={step.to} className="tap-target mt-1 block text-[14px] font-semibold text-accent hover:underline">
               {step.label}
             </Link>
             <p className="mt-1 text-[13px] leading-relaxed text-muted">{step.hint}</p>

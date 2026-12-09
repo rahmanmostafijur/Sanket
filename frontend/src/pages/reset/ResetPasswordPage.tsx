@@ -24,7 +24,7 @@ function InvalidLink() {
   return (
     <div className="space-y-4">
       <FormError>{INVALID_LINK}</FormError>
-      <Link to={FORGOT_PASSWORD_PATH} rel="noreferrer" className="block text-center text-[13.5px] font-medium text-accent hover:underline">
+      <Link to={FORGOT_PASSWORD_PATH} rel="noreferrer" className="tap-target block text-center text-[13.5px] font-medium text-accent hover:underline">
         Request a new link
       </Link>
     </div>
@@ -94,7 +94,7 @@ export default function ResetPasswordPage() {
       footer={
         done ? undefined : (
           <p>
-            <Link to={SIGN_IN_PATH} rel="noreferrer" className="font-medium text-accent hover:underline">
+            <Link to={SIGN_IN_PATH} rel="noreferrer" className="tap-target font-medium text-accent hover:underline">
               Back to sign in
             </Link>
           </p>

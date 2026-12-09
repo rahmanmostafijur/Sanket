@@ -27,7 +27,7 @@ export function PageSection({ title, children, className }: { title: string; chi
 /** A link to another site: a new tab, and no opener. No `nofollow`, because some sources ask for a followed link. */
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline-offset-2 hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="tap-target font-medium text-accent underline-offset-2 hover:underline">
       {children}
     </a>
   )
@@ -35,7 +35,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
 
 export function PageLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="font-medium text-accent underline-offset-2 hover:underline">
+    <Link to={to} className="tap-target font-medium text-accent underline-offset-2 hover:underline">
       {children}
     </Link>
   )

@@ -14,6 +14,7 @@ export default function NotFoundPage() {
         className="pb-12 pt-6"
         icon={<Compass />}
         title="This page does not exist"
+        titleAs="h1"
         description="The link may be old, or the address mistyped."
         action={<Button variant="primary" onClick={() => navigate('/')}>Back to Overview</Button>}
       />

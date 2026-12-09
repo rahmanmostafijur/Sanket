@@ -9,6 +9,7 @@ import { useHealth } from '@/hooks/data'
 import { DEFAULT_API_BASE } from '@/stores/session'
 import { Footer } from './Footer'
 import { Sidebar } from './Sidebar'
+import { SkipLink } from './SkipLink'
 import { Topbar } from './Topbar'
 
 function ConnectionBanner() {
@@ -60,13 +61,14 @@ export function AppShell() {
   return (
     <TooltipProvider>
     <div className="flex min-h-dvh">
+      <SkipLink />
       <div className="sticky top-0 hidden h-dvh lg:block">
         <Sidebar />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMenu={() => setMenuOpen(true)} />
         <ConnectionBanner />
-        <main id="main" className="relative min-w-0 flex-1 px-4 pb-12 pt-4 sm:px-6 lg:px-10 lg:pt-2">
+        <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 px-4 pb-12 pt-4 focus:outline-none sm:px-6 lg:px-10 lg:pt-2">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={transitionKey(location.pathname)}
