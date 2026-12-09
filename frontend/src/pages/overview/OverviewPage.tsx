@@ -26,6 +26,7 @@ import { shouldShowOnboarding } from '@/lib/onboarding'
 import { usePreferences, type ResultsView } from '@/stores/preferences'
 import { useSession } from '@/stores/session'
 import { HeroHeading, HeroSearch } from './Hero'
+import { IntelColumn } from './IntelColumn'
 import { OnboardingCard } from './OnboardingCard'
 import { StatCards } from './StatCards'
 
@@ -222,7 +223,7 @@ export default function OverviewPage() {
         </section>}
       </div>
 
-      <aside className="grid grid-cols-1 content-start gap-5 md:grid-cols-2 xl:sticky xl:top-[100px] xl:grid-cols-1 xl:self-start" aria-label="Intelligence">
+      <IntelColumn>
         {guest ? (
           <GuestPrompt className="md:col-span-2 xl:col-span-1" />
         ) : (
@@ -232,7 +233,7 @@ export default function OverviewPage() {
           </>
         )}
         <QuickInsightsCard className="md:col-span-2 xl:col-span-1" />
-      </aside>
+      </IntelColumn>
     </div>
   )
 }
