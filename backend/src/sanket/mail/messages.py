@@ -1,5 +1,7 @@
 """The emails the app sends. Plain text, no tracking, no remote images."""
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 
 from sanket.mail.sender import MailMessage
@@ -73,6 +75,38 @@ def deadline_reminder_message(
         to=to,
         subject=f"Deadline reminder: {_one_line(title, MAX_SUBJECT_TITLE)}",
         body="\n".join(lines),
+    )
+
+
+@dataclass(frozen=True)
+class DigestJob:
+    title: str
+    company: str
+    location: str | None
+    link: str | None
+    # The saved searches the job was found by.
+    searches: tuple[str, ...]
+
+
+def saved_search_digest_message(to: str, jobs: Sequence[DigestJob]) -> MailMessage:
+    """New jobs for a person's saved searches: title, company, place, the saved searches that
+    found it and a link, as plain text. Nothing is tracked."""
+    count = len(jobs)
+    lines = ["Jobs that are new since the last email for your saved searches:", ""]
+    for job in jobs:
+        place = f" ({_one_line(job.location, 100)})" if job.location else ""
+        lines.append(f"{_one_line(job.title, 200)} at {_one_line(job.company, 200)}{place}")
+        lines.append("Found by: " + ", ".join(_one_line(name, 60) for name in job.searches))
+        if job.link:
+            lines.append(job.link)
+        lines.append("")
+    lines.append(
+        "You get this because email alerts are on for these searches. Open Discover Jobs in "
+        "Sanket, then Saved searches, to turn them off or delete a search."
+    )
+    noun = "new job" if count == 1 else "new jobs"
+    return MailMessage(
+        to=to, subject=f"{count} {noun} for your saved searches", body="\n".join(lines)
     )
 
 

@@ -18,13 +18,17 @@ from sqlalchemy import Engine
 
 from sanket.config import Settings
 from sanket.mail.sender import Mailer, mailer_from_settings
+from sanket.notifications.digest import send_saved_search_digests
 from sanket.notifications.reminders import send_deadline_reminders
 from sanket.queue.base import TaskContext, TaskQueue, TaskRegistry
+from sanket.search.client import query_embedding_client
+from sanket.search.retrieval import search_config_from_settings
 
 logger = logging.getLogger(__name__)
 
 TASK_DEADLINE_REMINDERS = "send_deadline_reminders"
-DAILY_TASKS = (TASK_DEADLINE_REMINDERS,)
+TASK_SAVED_SEARCH_DIGESTS = "send_saved_search_digests"
+DAILY_TASKS = (TASK_DEADLINE_REMINDERS, TASK_SAVED_SEARCH_DIGESTS)
 # How often the thread looks at the clock. A day is queued the first time it looks after the hour.
 CHECK_INTERVAL_SECONDS = 300.0
 
@@ -49,6 +53,17 @@ def register_notifications(
         send_deadline_reminders(sender, config.public_base_url, day, db_engine)
 
     registry.register(TASK_DEADLINE_REMINDERS, deadline_reminders)
+
+    search_config = search_config_from_settings(config)
+    embedder = query_embedding_client(config)
+
+    def saved_search_digests(payload: Mapping[str, Any], context: TaskContext) -> None:
+        DayPayload.model_validate(payload)
+        send_saved_search_digests(
+            sender, config.public_base_url, search_config, embedder, db_engine
+        )
+
+    registry.register(TASK_SAVED_SEARCH_DIGESTS, saved_search_digests)
 
 
 class DailySchedule:

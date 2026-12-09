@@ -13,7 +13,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Date, Engine, exists, func, literal, select
+from sqlalchemy import Date, Engine, delete, exists, func, literal, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import aliased
 
@@ -84,6 +84,14 @@ def _claim(item: DueReminder, db_engine: Engine) -> bool:
         return conn.execute(stmt).scalar_one_or_none() is not None
 
 
+def _release(item: DueReminder, db_engine: Engine) -> None:
+    stmt = delete(DeadlineReminder).where(
+        DeadlineReminder.user_id == item.user_id, DeadlineReminder.job_id == item.job_id
+    )
+    with db_engine.begin() as conn:
+        conn.execute(stmt)
+
+
 def job_link(public_base_url: str | None, item: DueReminder) -> str | None:
     """Where the email sends the reader: the job in Sanket when the address of the app is known,
     otherwise the original listing."""
@@ -108,16 +116,21 @@ def send_deadline_reminders(
     for item in due_reminders(day, db_engine):
         if not _claim(item, db_engine):
             continue
-        mailer.send(
-            deadline_reminder_message(
-                item.email,
-                item.title,
-                item.company,
-                item.deadline,
-                (item.deadline - day).days,
-                job_link(public_base_url, item),
+        try:
+            mailer.send(
+                deadline_reminder_message(
+                    item.email,
+                    item.title,
+                    item.company,
+                    item.deadline,
+                    (item.deadline - day).days,
+                    job_link(public_base_url, item),
+                )
             )
-        )
+        except Exception:
+            # Not sent: forget the record so the next run offers the reminder again.
+            _release(item, db_engine)
+            raise
         sent += 1
     logger.info("Deadline reminders sent: %d", sent)
     return sent

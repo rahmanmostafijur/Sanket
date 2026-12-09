@@ -339,6 +339,27 @@ export interface SkillGap {
   missing: MissingSkill[]
 }
 
+/** A search with its filters that the person saved; `alerts_enabled` means a daily email of new jobs. */
+export interface SavedSearch {
+  id: number
+  name: string
+  q: string
+  filters: JobFilterParams
+  alerts_enabled: boolean
+  created_at: string
+}
+
+export interface SavedSearchList {
+  items: SavedSearch[]
+  /** How many searches a person may keep. */
+  limit: number
+}
+
+export interface SavedSearchUpdate {
+  name?: string
+  alerts_enabled?: boolean
+}
+
 export type Availability = 'immediately' | 'within_one_month' | 'open_to_offers' | 'not_looking'
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert'
 export type LanguageProficiency = 'basic' | 'conversational' | 'fluent' | 'native'

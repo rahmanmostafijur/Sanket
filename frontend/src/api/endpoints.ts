@@ -26,6 +26,10 @@ import type {
   SearchResponse,
   StreamToken,
   SkillGap,
+  JobFilterParams,
+  SavedSearch,
+  SavedSearchList,
+  SavedSearchUpdate,
 } from './types'
 
 /** Every call the frontend makes to the Sanket API. Paths match backend/src/sanket/api/routers. */
@@ -70,6 +74,23 @@ export function getMe(config: ApiConfig, signal?: AbortSignal): Promise<Me> {
 /** Asks Sanket a question; `history` holds the earlier messages of the conversation (at most 10). */
 export function askSanket(config: ApiConfig, message: string, history: AskMessage[]): Promise<AskResponse> {
   return apiRequest(config, '/ask', { method: 'POST', body: { message, history } })
+}
+
+export function listSavedSearches(config: ApiConfig, signal?: AbortSignal): Promise<SavedSearchList> {
+  return apiRequest(config, '/saved-searches', { signal })
+}
+
+/** Saves a search with its email alerts on; a 409 means the name is taken or 10 are saved already. */
+export function createSavedSearch(config: ApiConfig, name: string, q: string, filters: JobFilterParams): Promise<SavedSearch> {
+  return apiRequest(config, '/saved-searches', { method: 'POST', body: { name, q, filters } })
+}
+
+export function updateSavedSearch(config: ApiConfig, id: number, changes: SavedSearchUpdate): Promise<SavedSearch> {
+  return apiRequest(config, `/saved-searches/${id}`, { method: 'PATCH', body: changes })
+}
+
+export function deleteSavedSearch(config: ApiConfig, id: number): Promise<void> {
+  return apiRequest(config, `/saved-searches/${id}`, { method: 'DELETE' })
 }
 
 /** The account's deadline reminder setting; a 404 means the credential is not an account. */

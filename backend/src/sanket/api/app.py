@@ -41,6 +41,7 @@ from sanket.api.routers import ops as ops_router
 from sanket.api.routers import password as password_router
 from sanket.api.routers import profiles as profiles_router
 from sanket.api.routers import saved as saved_router
+from sanket.api.routers import saved_searches as saved_searches_router
 from sanket.api.routers import search as search_router
 from sanket.ask.model import AskModel, GeminiAskModel
 from sanket.auth.authenticator import authenticator_from_settings
@@ -196,6 +197,7 @@ def create_app(
     app.include_router(ask_router.router, dependencies=standard)
     app.include_router(profiles_router.router, dependencies=standard)
     app.include_router(saved_router.router, dependencies=standard)
+    app.include_router(saved_searches_router.router, dependencies=standard)
     app.include_router(auth_router.router, dependencies=standard)
     # Sign-up and log-in carry their own, stricter limits (per address and per email).
     app.include_router(accounts_router.router, dependencies=guard)

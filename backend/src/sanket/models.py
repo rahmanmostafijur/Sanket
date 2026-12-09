@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -284,6 +285,51 @@ class DeadlineReminder(Base):
     )
     # The deadline the email named.
     deadline: Mapped[date] = mapped_column(Date, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SavedSearch(Base):
+    """A search and its filters a person saved, optionally with a daily email of new jobs.
+
+    `filters` holds the job filters of `sanket.api.schemas.FilterParams` as the API takes them.
+    `baseline_at` is when the alerts began (creation, or the last time they were switched on): only
+    jobs first seen after it are ever mailed, so a new alert does not mail the existing jobs.
+    """
+
+    __tablename__ = "saved_search"
+    __table_args__ = (
+        Index("uq_saved_search_user_id_name_lower", "user_id", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    query: Mapped[str] = mapped_column(String(200), nullable=False, server_default="")
+    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default="{}")
+    alerts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    baseline_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SavedSearchSent(Base):
+    """A job that was mailed for a saved search, so it is never mailed for it twice."""
+
+    __tablename__ = "saved_search_sent"
+
+    saved_search_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("saved_search.id", ondelete="CASCADE"), primary_key=True
+    )
+    job_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("job.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
     sent_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

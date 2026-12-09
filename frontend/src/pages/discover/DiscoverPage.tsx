@@ -18,6 +18,7 @@ import { useIsGuest } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { monthlyUsd } from '@/lib/format'
 import { usePreferences, type ResultsView } from '@/stores/preferences'
+import { SavedSearches } from './SavedSearches'
 
 type Lens = 'all' | 'keyword' | 'semantic'
 
@@ -168,6 +169,7 @@ export default function DiscoverPage() {
           onSortChange={setSort}
           sortOptions={sortOptions}
         />
+        {guest ? null : <SavedSearches q={q} filters={filters} />}
       </div>
 
       {noProfileYet ? <MatchingProfileBanner className="mt-6" /> : null}

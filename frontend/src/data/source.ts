@@ -21,6 +21,10 @@ import type {
   SavedJobList,
   SavedJobUpdate,
   SearchParams,
+  JobFilterParams,
+  SavedSearch,
+  SavedSearchList,
+  SavedSearchUpdate,
   SearchResponse,
   SkillGap,
 } from '@/api/types'
@@ -30,6 +34,10 @@ export interface DataSource {
   health: (signal?: AbortSignal) => Promise<void>
   getMe: (signal?: AbortSignal) => Promise<Me>
   ask: (message: string, history: AskMessage[]) => Promise<AskResponse>
+  listSavedSearches: (signal?: AbortSignal) => Promise<SavedSearchList>
+  createSavedSearch: (name: string, q: string, filters: JobFilterParams) => Promise<SavedSearch>
+  updateSavedSearch: (id: number, changes: SavedSearchUpdate) => Promise<SavedSearch>
+  deleteSavedSearch: (id: number) => Promise<void>
   getReminders: (signal?: AbortSignal) => Promise<DeadlineReminders>
   saveReminders: (reminders: DeadlineReminders) => Promise<DeadlineReminders>
   getSkillGap: (signal?: AbortSignal) => Promise<SkillGap>
@@ -68,6 +76,10 @@ export function apiSource(config: ApiConfig): DataSource {
     },
     getMe: (signal) => api.getMe(config, signal),
     ask: (message, history) => api.askSanket(config, message, history),
+    listSavedSearches: (signal) => api.listSavedSearches(config, signal),
+    createSavedSearch: (name, q, filters) => api.createSavedSearch(config, name, q, filters),
+    updateSavedSearch: (id, changes) => api.updateSavedSearch(config, id, changes),
+    deleteSavedSearch: (id) => api.deleteSavedSearch(config, id),
     getReminders: (signal) => api.getReminders(config, signal),
     saveReminders: (reminders) => api.saveReminders(config, reminders),
     getSkillGap: (signal) => api.getSkillGap(config, signal),

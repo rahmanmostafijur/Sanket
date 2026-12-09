@@ -13,7 +13,7 @@ from sqlalchemy import Engine
 from sanket.config import Settings
 from sanket.embeddings.fake import FakeEmbeddingClient
 from sanket.extraction.tasks import TASK_EXTRACT_POSTING
-from sanket.notifications.schedule import TASK_DEADLINE_REMINDERS
+from sanket.notifications.schedule import TASK_DEADLINE_REMINDERS, TASK_SAVED_SEARCH_DIGESTS
 from sanket.queue import runner
 from sanket.queue.base import TaskRegistry
 from sanket.queue.config import config_from_settings
@@ -81,6 +81,7 @@ def test_a_burst_drains_the_queue_with_the_registry_it_installs(clean_db: Engine
             TASK_EXTRACT_POSTING,
             TASK_MATCH_JOB,
             TASK_MATCH_PROFILE,
+            TASK_SAVED_SEARCH_DIGESTS,
         ]
     )
 
