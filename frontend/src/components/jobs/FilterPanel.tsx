@@ -80,7 +80,7 @@ export function FilterPanel({ filters, onChange, jobs, className }: FilterPanelP
   return (
     <aside className={cn('rounded-[var(--radius-card)] border border-line bg-surface p-5', className)} aria-label="Filters">
       <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-fg">Filters</h2>
+        <h2 className="text-subhead font-semibold text-fg">Filters</h2>
         <button
           type="button"
           disabled={activeFilterCount(filters) === 0}

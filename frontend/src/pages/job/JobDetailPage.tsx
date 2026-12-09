@@ -303,7 +303,7 @@ export default function JobDetailPage() {
             ) : null}
             <SaveButton job={job} className="col-start-2 size-10 border border-line-strong sm:col-start-1 sm:row-start-2 sm:size-10" />
             {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer" className="col-span-2 row-start-2 inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-strong sm:col-span-1 sm:col-start-2 sm:h-10 sm:w-auto">
+              <a href={url} target="_blank" rel="noopener noreferrer" className="col-span-2 row-start-2 inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-accent px-4 text-body/[1.4286] font-semibold text-accent-ink hover:bg-accent-strong sm:col-span-1 sm:col-start-2 sm:h-10 sm:w-auto">
                 View original <ExternalLink className="size-4" />
               </a>
             ) : (

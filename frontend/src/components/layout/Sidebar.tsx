@@ -69,7 +69,7 @@ function NavEntry({ item, collapsed, onNavigate }: { item: NavItem; collapsed: b
     <Tooltip.Root delayDuration={150}>
       <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content side="right" sideOffset={10} className="z-50 rounded-lg border border-line-strong bg-elevated px-2.5 py-1.5 text-xs font-medium text-fg shadow-[var(--shadow-pop)]">
+        <Tooltip.Content side="right" sideOffset={10} className="z-50 rounded-lg border border-line-strong bg-elevated px-2.5 py-1.5 text-caption/[1.3333] font-medium text-fg shadow-[var(--shadow-pop)]">
           {item.label}
         </Tooltip.Content>
       </Tooltip.Portal>

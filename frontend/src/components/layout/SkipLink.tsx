@@ -11,7 +11,7 @@ export function SkipLink() {
         main.focus()
         main.scrollIntoView()
       }}
-      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-accent-ink"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2.5 focus:text-body/[1.4286] focus:font-semibold focus:text-accent-ink"
     >
       Skip to content
     </a>

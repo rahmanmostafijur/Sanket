@@ -22,7 +22,7 @@ export function MatchBadge({ score, className }: { score: number; className?: st
   return (
     <span
       className={cn(
-        'inline-flex h-7 items-center rounded-md px-2.5 text-xs font-bold tracking-wide tabular',
+        'inline-flex h-7 items-center rounded-md px-2.5 text-caption/[1.3333] font-bold tracking-wide tabular',
         TIER_BADGE[matchTier(score)],
         className,
       )}

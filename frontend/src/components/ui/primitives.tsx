@@ -35,7 +35,7 @@ export function Chip({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
   return (
     <Badge
       variant="secondary"
-      className={cn('h-6 rounded-md bg-chip px-2.5 text-xs text-fg-2 ring-1 ring-inset ring-white/[0.03]', className)}
+      className={cn('h-6 rounded-md bg-chip px-2.5 text-caption/[1.3333] text-fg-2 ring-1 ring-inset ring-white/[0.03]', className)}
       {...props}
     />
   )

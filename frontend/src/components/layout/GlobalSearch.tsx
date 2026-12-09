@@ -130,7 +130,7 @@ export function GlobalSearch({ className }: { className?: string }) {
                       setValue('')
                       inputRef.current?.blur()
                     }}
-                    className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm', index === highlight ? 'bg-elevated text-fg' : 'text-fg-2')}
+                    className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-body/[1.4286]', index === highlight ? 'bg-elevated text-fg' : 'text-fg-2')}
                   >
                     <Icon className={cn('size-4 shrink-0', item.kind === 'profile' ? 'text-accent' : 'text-muted')} />
                     <span className="flex-1 truncate">{item.text}</span>

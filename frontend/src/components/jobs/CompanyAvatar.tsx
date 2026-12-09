@@ -14,7 +14,7 @@ function initials(company: string): string {
   return letters.toUpperCase()
 }
 
-const SIZES = { sm: 'size-10 rounded-[10px] text-label', md: 'size-12 rounded-xl text-lead', lg: 'size-16 rounded-2xl text-xl' } as const
+const SIZES = { sm: 'size-10 rounded-[10px] text-label', md: 'size-12 rounded-xl text-lead', lg: 'size-16 rounded-2xl text-heading/[1.4]' } as const
 
 /**
  * Monogram tile for a company. The API carries no logos, so each company gets a stable colour

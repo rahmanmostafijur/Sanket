@@ -16,7 +16,7 @@ const VARIANTS: Record<Variant, string> = {
 
 const SIZES: Record<Size, string> = {
   sm: 'h-8 px-3 text-label gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-[10px]',
+  md: 'h-10 px-4 text-body/[1.4286] gap-2 rounded-[10px]',
   lg: 'h-12 px-5 text-lead gap-2 rounded-xl',
   icon: 'size-10 rounded-[10px]',
   'icon-sm': 'size-8 rounded-lg',

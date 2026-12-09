@@ -107,7 +107,7 @@ export function FilterMenu<T extends string | number>(props: FilterMenuProps<T>)
                 {chosen ? <Check className="size-3" strokeWidth={3} /> : null}
               </span>
               <span className="flex-1">{option.label}</span>
-              {option.hint ? <span className="text-xs text-subtle">{option.hint}</span> : null}
+              {option.hint ? <span className="text-caption/[1.3333] text-subtle">{option.hint}</span> : null}
             </DropdownMenuItem>
           )
         })}

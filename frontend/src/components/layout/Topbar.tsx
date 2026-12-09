@@ -54,7 +54,7 @@ function Notifications() {
             <Popover.Content asChild align="end" sideOffset={10} forceMount>
               <motion.div {...POP} className="z-50 w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-line-strong bg-surface-2 shadow-[var(--shadow-pop)]">
                 <div className="border-b border-line px-4 py-3">
-                  <p className="text-sm font-semibold text-fg">Notifications</p>
+                  <p className="text-body/[1.4286] font-semibold text-fg">Notifications</p>
                 </div>
                 <div className="scroll-thin max-h-[360px] overflow-y-auto p-1.5">
                   {received.length === 0 ? (

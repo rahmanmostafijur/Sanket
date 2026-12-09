@@ -160,7 +160,7 @@ export function JobCard({ job, match, matchedBy, variant = 'list', index = 0 }: 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="truncate text-subhead font-semibold tracking-[-0.01em] text-fg sm:text-lg">
+              <h3 className="truncate text-subhead font-semibold tracking-[-0.01em] text-fg sm:text-subtitle/[1.5556]">
                 <Link to={href} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none">{job.title}</Link>
               </h3>
               <p className="mt-0.5 truncate text-body text-fg-2">{job.company}</p>

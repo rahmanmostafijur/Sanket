@@ -23,7 +23,7 @@ export function EmptyState({ icon, title, titleAs: Title = 'p', description, act
         {icon ?? <Inbox />}
       </div>
       <Title className="text-lead font-semibold text-fg">{title}</Title>
-      {description ? <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted">{description}</p> : null}
+      {description ? <p className="mt-1.5 max-w-sm text-body leading-relaxed text-muted">{description}</p> : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
   )
