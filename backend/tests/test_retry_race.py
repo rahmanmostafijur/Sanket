@@ -346,3 +346,30 @@ def test_a_successful_retry_moves_updated_at_so_that_a_waiting_call_can_tell(
     service.retry_matching(OWNER, profile.id, queue=InMemoryTaskQueue(), db_engine=clean_db)
 
     assert state_of(clean_db, profile.id)[2] > before
+
+
+def test_a_loser_does_not_retry_again_for_a_profile_that_had_not_failed(clean_db: Engine) -> None:
+    # Nothing failed here, so the reset does not move updated_at: only the stamp tells the call
+    # that waited that the other one got its work queued.
+    profile = add_profile(clean_db, embed=False)
+    assert state_of(clean_db, profile.id)[0] == EmbeddingStatus.PENDING
+    before = state_of(clean_db, profile.id)[2]
+    gated = GatedQueue(InMemoryTaskQueue())
+    answers: list[Any] = []
+
+    def retry() -> Any:
+        return service.retry_matching(OWNER, profile.id, queue=gated, db_engine=clean_db)
+
+    one = call_in_thread(retry, answers)
+    assert gated.entered.wait(5)
+    two = call_in_thread(retry, answers)
+    two.join(0.5)
+    assert two.is_alive()
+    gated.release.set()
+    one.join(10)
+    two.join(10)
+
+    assert [type(a).__name__ for a in answers] == ["ProfileRow", "ProfileRow"]
+    assert gated.calls.count("enqueue:" + TASK_EMBED_PROFILE) == 1
+    assert gated.calls.count("forget:" + TASK_EMBED_PROFILE) == 1
+    assert state_of(clean_db, profile.id)[2] > before
