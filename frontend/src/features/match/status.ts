@@ -10,7 +10,7 @@ export const POLL_MAX_MS = 30_000
 export const POLL_GIVE_UP_MS = 10 * 60_000
 
 export const PREPARING_NOTE = 'Scoring the jobs we already have. This takes a moment.'
-export const LIMITED_NOTE = 'Matching on skills and keywords only for now because the embedding service is unavailable. Results improve automatically.'
+export const LIMITED_NOTE = 'Matching on skills and keywords only for now because matching by meaning is unavailable. Results improve automatically.'
 export const STOPPED_NOTE = 'Still preparing. Sanket stopped checking automatically after a while.'
 export const DELAYED_NOTE = 'Matching is taking longer than usual. Your profile will be matched when it is ready.'
 

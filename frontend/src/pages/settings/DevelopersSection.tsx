@@ -20,7 +20,7 @@ function Tip({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const ENDPOINTS: [string, string, string][] = [
-  ['GET', '/search', 'Job search: hybrid, keyword or semantic, with filters and sort'],
+  ['GET', '/search', 'Job search by words, by meaning or both (mode: keyword, semantic or hybrid), with filters and sort'],
   ['GET', '/jobs', 'Browse listed jobs without a query'],
   ['GET', '/jobs/{job_id}', 'One job with its description and every listing'],
   ['GET', '/saved-jobs', 'Your saved jobs, newest first'],
