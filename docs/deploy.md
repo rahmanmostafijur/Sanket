@@ -262,6 +262,41 @@ must answer 401. If the bypass is set by mistake the container exits at once, `d
 compose ps` shows it restarting and its log has the single line shown under Startup
 checks.
 
+## Migrating the production database
+
+The "Migrate production database" workflow (`.github/workflows/migrate.yml`) is started by hand
+from the Actions tab (Actions, Migrate production database, Run workflow). Pick the branch that
+holds the migrations; the workflow runs that branch's code. It has two modes:
+
+- **check** (the default) changes nothing. It prints `alembic current`, `alembic heads`, the
+  revisions the database does not have yet (date, revision, file name) and whether every table
+  and column the models define exists. A database that reports the latest revision but lacks
+  tables is flagged as such.
+- **apply** runs `alembic upgrade head`, and refuses to run unless the `confirm` input is
+  exactly `apply-to-production`. It prints the same report before and after.
+
+Neither mode prints the database URL, host, user or any other secret; a connection error is
+printed with those parts removed. The workflow shares the `prod-db` concurrency group with
+Ingest, so the two never run at the same time: a run that arrives while the other is running
+waits (GitHub keeps one waiting run per group). The scheduled Ingest runs only from the default
+branch, so the matching step in a branch is first used by a scheduled run after the merge.
+
+The order, every time:
+
+1. Run **migrate in check mode** from the branch and read the pending revisions. This is also
+   how to find out how far behind production is.
+2. **Take a backup or a branch** of the production database (a Neon branch or a point-in-time
+   restore point; see below). Note its name in the change record.
+3. Run **migrate in apply mode** from the same branch with `confirm` set to
+   `apply-to-production`.
+4. Run **migrate in check mode** again: `alembic current` equals `alembic heads`, no pending
+   revisions, and all tables and columns are present.
+5. **Merge to main**, so that the scheduled Ingest runs the code the schema now matches.
+
+If apply fails part way, do not run it again blindly: run check mode, read what is applied and
+what is missing, and restore from the step 2 backup if the database is in an unclear state.
+A migration that was already applied is not applied twice.
+
 ## Neon (PostgreSQL)
 
 1. Create the project and database. Use the pooled or the direct connection
