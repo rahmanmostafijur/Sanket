@@ -102,6 +102,24 @@ unless `--apply` is given and log their counts (`selected`, `queued`, `duplicate
 immediately instead of being retried with backoff. Tasks already pending are counted as
 `duplicate`, not queued twice.
 
+### Matching in bounded runs
+
+```bash
+python -m sanket.matching rematch --all-jobs --since-days 1 --resume --apply --inline
+```
+
+`--resume` works through the live jobs newest first, in batches, and records each job it
+has matched (with the embedding hash it matched) in `job_match_progress`. When the time
+budget runs out it stops cleanly, logs `partial: N jobs left` and exits 0; the next run
+skips what is recorded and continues with the rest. A job whose embedding changed is
+pending again. The exit code is non-zero only when a job failed (it stays unrecorded and
+is tried again by the next run). It needs `--all-jobs` and, with `--apply`, `--inline`.
+
+`--budget-seconds` (default `MATCH_BUDGET_SECONDS`, 360) and `--batch-size` (default
+`MATCH_BATCH_SIZE`, 25) override the settings. The Ingest workflow uses this form with a
+step timeout larger than the budget. The table comes from the migration
+`7cdd1be5f9c6`; run migrations before the first `--resume` run.
+
 ## Without Redis
 
 Nothing breaks. Profiles are saved and stay `pending`, indexing runs as before and

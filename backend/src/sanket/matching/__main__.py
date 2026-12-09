@@ -11,11 +11,17 @@ worker (needs REDIS_URL), or with --inline runs them now in this process.
 --inline runs each task once, so a provider failure marks the profile `failed` at once instead
 of being retried with backoff; rerun the command (or queue it) to try again. The exit code is
 non-zero when anything failed or could not be queued.
+
+rematch --all-jobs --inline --resume is the bounded form for a scheduled run (see
+`sanket.matching.resume`): only jobs not matched yet for their current embedding, newest first,
+stopping at --budget-seconds with a "partial: N jobs left" line and a zero exit code, the next
+run taking up where this one stopped.
 """
 
 import argparse
 import logging
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -27,9 +33,11 @@ from sanket.embeddings.client import EmbeddingClient
 from sanket.feed.notifier import notifier_from_settings
 from sanket.matching.config import config_from_settings
 from sanket.matching.notify import MatchNotifier, NoopNotifier
+from sanket.matching.resume import run_resumable
 from sanket.matching.tasks import MatchTaskDeps, build_registry, gemini_client_from_settings
 from sanket.matching.work import (
     WorkItem,
+    count_pending_jobs,
     describe,
     embed_work,
     job_exists,
@@ -37,7 +45,7 @@ from sanket.matching.work import (
     profile_work,
 )
 from sanket.observability.logs import configure_logging
-from sanket.queue.base import EnqueueResult, TaskContext, TaskQueue
+from sanket.queue.base import EnqueueResult, TaskContext, TaskQueue, TaskRegistry
 from sanket.queue.connection import task_queue_from_settings
 from sanket.queue.memory import InMemoryTaskQueue
 
@@ -79,6 +87,26 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         metavar="N",
         help="with --all-jobs or --all-profiles: only those changed in the last N days",
     )
+    rematch.add_argument(
+        "--resume",
+        action="store_true",
+        help=(
+            "with --all-jobs --inline: match only the jobs not matched yet for their current "
+            "embedding, newest first, record them as done, and stop at the time budget"
+        ),
+    )
+    rematch.add_argument(
+        "--budget-seconds",
+        type=_positive_int,
+        metavar="N",
+        help="with --resume: stop starting jobs after N seconds (default MATCH_BUDGET_SECONDS)",
+    )
+    rematch.add_argument(
+        "--batch-size",
+        type=_positive_int,
+        metavar="N",
+        help="with --resume: jobs read and recorded at a time (default MATCH_BATCH_SIZE)",
+    )
     _add_mode(rematch)
     args = parser.parse_args(argv)
     if args.command == REMATCH:
@@ -97,6 +125,12 @@ def _check_rematch(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         parser.error("give --job or --profile, not both")
     if args.since_days is not None and not everything:
         parser.error("--since-days needs --all-jobs or --all-profiles")
+    if args.resume and not (args.all_jobs and not args.all_profiles):
+        parser.error("--resume needs --all-jobs (and not --all-profiles)")
+    if args.resume and args.apply and not args.inline:
+        parser.error("--resume runs the jobs in this process: add --inline")
+    if (args.budget_seconds is not None or args.batch_size is not None) and not args.resume:
+        parser.error("--budget-seconds and --batch-size need --resume")
 
 
 @dataclass(frozen=True)
@@ -109,6 +143,8 @@ class CliContext:
     db_engine: Engine
     now: datetime
     notifier: MatchNotifier = field(default_factory=NoopNotifier)
+    # Seconds on a clock that only moves forward, for the time budget of `--resume`.
+    clock: Callable[[], float] = time.monotonic
 
 
 @dataclass(frozen=True)
@@ -163,10 +199,8 @@ def _queue_items(queue: TaskQueue, items: Sequence[WorkItem]) -> Outcome:
     return Outcome(len(items), queued, duplicate)
 
 
-def _run_inline(items: Sequence[WorkItem], ctx: CliContext) -> Outcome:
-    """Run the items here, and the tasks they chain (a profile embedded is then matched)."""
-    chained = InMemoryTaskQueue()
-    registry = build_registry(
+def _registry(ctx: CliContext, chained: TaskQueue) -> TaskRegistry:
+    return build_registry(
         MatchTaskDeps(
             cfg=config_from_settings(ctx.config),
             embedder=ctx.embedder,
@@ -175,6 +209,12 @@ def _run_inline(items: Sequence[WorkItem], ctx: CliContext) -> Outcome:
             db_engine=ctx.db_engine,
         )
     )
+
+
+def _run_inline(items: Sequence[WorkItem], ctx: CliContext) -> Outcome:
+    """Run the items here, and the tasks they chain (a profile embedded is then matched)."""
+    chained = InMemoryTaskQueue()
+    registry = _registry(ctx, chained)
     for item in items:
         chained.enqueue(item.task_name, item.payload, key=item.key)
     ran = failed = 0
@@ -192,8 +232,40 @@ def _run_inline(items: Sequence[WorkItem], ctx: CliContext) -> Outcome:
     return Outcome(len(items), ran=ran, failed=failed)
 
 
+def _execute_resume(args: argparse.Namespace, ctx: CliContext) -> int:
+    """`rematch --all-jobs --resume`: the waiting jobs, newest first, within the time budget.
+    Ends normally when the budget is used up, with the number of jobs left in the log; the exit
+    code is non-zero only when a job failed."""
+    spec = config_from_settings(ctx.config).spec
+    since = ctx.now - timedelta(days=args.since_days) if args.since_days else None
+    if not args.apply:
+        with ctx.db_engine.connect() as conn:
+            waiting = count_pending_jobs(conn, spec, since)
+        logger.info("rematch mode=dry-run resume pending=%d", waiting)
+        logger.info("dry run: nothing was done; pass --apply to act")
+        return 0
+    registry = _registry(ctx, InMemoryTaskQueue())
+
+    def run_job(item: WorkItem) -> None:
+        registry.get(item.task_name)(item.payload, TaskContext(item.task_name, item.key, 1, 1))
+
+    outcome = run_resumable(
+        db_engine=ctx.db_engine,
+        spec=spec,
+        since=since,
+        budget_seconds=args.budget_seconds or ctx.config.match_budget_seconds,
+        batch_size=args.batch_size or ctx.config.match_batch_size,
+        run_job=run_job,
+        clock=ctx.clock,
+    )
+    logger.info("%s", outcome.line())
+    return 1 if outcome.failed else 0
+
+
 def execute(args: argparse.Namespace, ctx: CliContext) -> int:
     """Run a parsed command; the process exit code."""
+    if args.command == REMATCH and args.resume:
+        return _execute_resume(args, ctx)
     items = select_work(args, ctx)
     if not args.apply:
         logger.info("%s", Outcome(len(items)).line(args.command, "dry-run"))

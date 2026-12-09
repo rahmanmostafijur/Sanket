@@ -54,8 +54,14 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python -m sanket.indexing --apply --limit 500
+      # Bounded: --resume matches only the jobs not matched yet for their current embedding,
+      # newest first, and stops starting jobs once MATCH_BUDGET_SECONDS have passed, logging
+      # "partial: N jobs left" and exiting 0; the next run continues with them. The step timeout
+      # is only a backstop, and must stay longer than the budget. Needs migration 7cdd1be5f9c6.
       - name: Match newly indexed jobs
         if: ${{ !cancelled() && env.HAS_GEMINI_KEY == 'true' }}
         continue-on-error: true
         timeout-minutes: 10
-        run: python -m sanket.matching rematch --all-jobs --since-days 1 --apply --inline
+        env:
+          MATCH_BUDGET_SECONDS: "360"
+        run: python -m sanket.matching rematch --all-jobs --since-days 1 --resume --apply --inline
