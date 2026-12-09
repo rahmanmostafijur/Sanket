@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { ApiError, setUnauthorizedHandler } from '@/api/client'
 import { RequireAuth } from '@/components/auth/RequireAuth'
@@ -127,6 +127,10 @@ setUnauthorizedHandler(handleUnauthorized)
 
 export default function App() {
   const motion = usePreferences((s) => s.motion)
+  // The CSS animations (skeleton shimmer, status-dot pulse) follow the same setting as the motion library.
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion
+  }, [motion])
   return (
     <MotionConfig reducedMotion={motion === 'reduced' ? 'always' : 'user'}>
       <QueryClientProvider client={queryClient}>

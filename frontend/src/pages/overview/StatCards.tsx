@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 
 import { useEffect, useMemo, type ReactNode } from 'react'
 import type { Match } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
+import { Card } from '@/components/ui/primitives'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { percent } from '@/lib/format'
@@ -38,11 +38,11 @@ interface StatProps {
 
 function Stat({ icon: Icon, iconClass, value, suffix, label, aside }: StatProps) {
   return (
-    <Card className="flex-row items-center gap-4 rounded-[var(--radius-card)] px-5 py-5 shadow-[var(--shadow-card)] ring-line transition-shadow hover:ring-line-strong sm:px-6">
+    <Card className="flex items-center gap-4 px-5 py-5 transition-colors hover:border-line-strong sm:px-6">
       <Icon className={`size-8 shrink-0 ${iconClass}`} strokeWidth={1.7} />
       <div className="min-w-0 flex-1">
-        <p className="text-[26px] font-semibold leading-none tracking-tight text-fg tabular"><CountUp value={value} suffix={suffix} /></p>
-        <p className="mt-2 truncate text-[14px] text-fg-2">{label}</p>
+        <p className="text-title font-semibold leading-none tracking-tight text-fg tabular"><CountUp value={value} suffix={suffix} /></p>
+        <p className="mt-2 truncate text-body text-fg-2">{label}</p>
       </div>
       {aside}
     </Card>
@@ -76,7 +76,7 @@ export function StatCards({ matches, isLoading }: { matches: readonly Match[]; i
           stats.today > 0 ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="outline" className="h-6 gap-1 border-accent/30 bg-accent/10 text-[12.5px] text-accent tabular">
+                <Badge variant="outline" className="h-6 gap-1 border-accent/30 bg-accent/10 text-caption text-accent tabular">
                   <TrendingUp />{stats.today} new
                 </Badge>
               </TooltipTrigger>

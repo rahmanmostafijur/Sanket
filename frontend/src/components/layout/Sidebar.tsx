@@ -21,12 +21,12 @@ function NavBadge({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const unread = useLiveFeed((s) => s.unread)
   if (item.badge === 'live') {
     if (unread > 0 && !collapsed) {
-      return <span className="ml-auto rounded-full bg-accent/15 px-2 text-[11px] font-semibold text-accent tabular">{unread}</span>
+      return <span className="ml-auto rounded-full bg-accent/15 px-2 text-micro font-semibold text-accent tabular">{unread}</span>
     }
     return open ? <StatusDot pulse className={cn(collapsed ? 'absolute right-3 top-2.5 size-1.5' : 'ml-1')} /> : null
   }
   if (item.badge === 'soon' && !collapsed) {
-    return <span className="ml-auto rounded-full bg-accent/90 px-1.5 py-px text-[10px] font-semibold text-accent-ink">Soon</span>
+    return <span className="ml-auto rounded-full bg-accent/90 px-1.5 py-px text-micro font-semibold text-accent-ink">Soon</span>
   }
   return null
 }
@@ -40,7 +40,7 @@ function NavEntry({ item, collapsed, onNavigate }: { item: NavItem; collapsed: b
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'group relative flex h-11 items-center gap-3 rounded-xl px-3.5 text-[14.5px] transition-colors',
+          'group relative flex h-11 items-center gap-3 rounded-xl px-3.5 text-body transition-colors',
           collapsed && 'justify-center px-0',
           isActive ? 'text-accent' : 'text-fg-2 hover:bg-elevated/60 hover:text-fg',
         )
@@ -69,7 +69,7 @@ function NavEntry({ item, collapsed, onNavigate }: { item: NavItem; collapsed: b
     <Tooltip.Root delayDuration={150}>
       <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content side="right" sideOffset={10} className="z-50 rounded-lg border border-line-strong bg-elevated px-2.5 py-1.5 text-xs font-medium text-fg shadow-[var(--shadow-pop)]">
+        <Tooltip.Content side="right" sideOffset={10} className="z-50 rounded-lg border border-line-strong bg-elevated px-2.5 py-1.5 text-caption/[1.3333] font-medium text-fg shadow-[var(--shadow-pop)]">
           {item.label}
         </Tooltip.Content>
       </Tooltip.Portal>
@@ -108,7 +108,7 @@ function UserRow({ collapsed }: { collapsed: boolean }) {
         <Avatar initials={identity.initials} />
         {collapsed ? null : (
           <>
-            <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-fg">{identity.name}</span>
+            <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{identity.name}</span>
             <ChevronRight className="size-4 text-muted" />
           </>
         )}
@@ -132,7 +132,7 @@ function UserRow({ collapsed }: { collapsed: boolean }) {
 
 function Avatar({ initials }: { initials: string }) {
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2a3b55] to-[#18222f] text-[13px] font-semibold text-fg ring-2 ring-line-strong">
+    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-line-strong to-chip text-label font-semibold text-fg ring-2 ring-line-strong">
       {initials}
     </span>
   )
@@ -157,7 +157,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps) {
         className={cn('flex h-full shrink-0 flex-col bg-sidebar', !inDrawer && 'border-r border-line')}
       >
         <div className={cn('flex h-[88px] items-center px-6', collapsed && 'justify-center px-0')}>
-          <NavLink to="/" onClick={onNavigate} aria-label="Sanket home">
+          <NavLink to="/" onClick={onNavigate} aria-label="Sanket home" className="flex min-h-10 items-center">
             <Logo collapsed={collapsed} />
           </NavLink>
         </div>
@@ -172,7 +172,7 @@ export function Sidebar({ inDrawer = false, onNavigate }: SidebarProps) {
               type="button"
               onClick={toggle}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className={cn('flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-muted transition-colors hover:bg-elevated/60 hover:text-fg', collapsed && 'justify-center px-0')}
+              className={cn('flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-label text-muted transition-colors hover:bg-elevated/60 hover:text-fg', collapsed && 'justify-center px-0')}
             >
               {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
               {collapsed ? null : 'Collapse'}

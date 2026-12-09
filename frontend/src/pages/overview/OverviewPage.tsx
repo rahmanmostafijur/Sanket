@@ -49,7 +49,7 @@ function LatestJobs({ filters, view }: { filters: JobFilters; view: ResultsView 
   return (
     <section aria-label="Latest jobs">
       <div className="flex items-end justify-between gap-4 border-b border-line pb-3">
-        <h2 className="text-[16px] font-semibold text-fg">Latest jobs</h2>
+        <h2 className="text-subhead font-semibold text-fg">Latest jobs</h2>
         <Button variant="ghost" size="sm" onClick={() => navigate(`/discover?${filtersToParams(filters).toString()}`)}>See all jobs</Button>
       </div>
       <div className="mt-5">
@@ -117,7 +117,7 @@ export default function OverviewPage() {
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_316px]">
       <div className="min-w-0 space-y-6">
-        <section className="space-y-6 pt-2">
+        <section className="space-y-4 pt-2">
           <HeroHeading greeting={greeting()} name={name} />
           <HeroSearch onSearch={search} onToggleFilters={() => setShowPanel((v) => !v)} filtersActive={showPanel || activeFilterCount(filters) > 0} />
           {browseOnly ? (

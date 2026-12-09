@@ -8,9 +8,9 @@ import { TEXT_LIMITS } from './limits'
 function SkillRead({ item }: { item: SkillInput }) {
   const level = labelOf(SKILL_LEVEL_OPTIONS, item.level)
   return (
-    <p className="flex items-baseline justify-between gap-3 text-[14.5px] text-fg">
+    <p className="flex items-baseline justify-between gap-3 text-body text-fg">
       <span className="font-medium">{item.name}</span>
-      {level ? <span className="text-[13px] text-muted">{level}</span> : null}
+      {level ? <span className="text-label text-muted">{level}</span> : null}
     </p>
   )
 }
@@ -48,9 +48,9 @@ export function SkillsSection({ items }: { items: readonly Skill[] }) {
 
 function LanguageRead({ item }: { item: LanguageInput }) {
   return (
-    <p className="flex items-baseline justify-between gap-3 text-[14.5px] text-fg">
+    <p className="flex items-baseline justify-between gap-3 text-body text-fg">
       <span className="font-medium">{item.name}</span>
-      <span className="text-[13px] text-muted">{labelOf(PROFICIENCY_OPTIONS, item.proficiency)}</span>
+      <span className="text-label text-muted">{labelOf(PROFICIENCY_OPTIONS, item.proficiency)}</span>
     </p>
   )
 }

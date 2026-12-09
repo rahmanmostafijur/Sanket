@@ -65,15 +65,15 @@ export function FilterMenu<T extends string | number>(props: FilterMenuProps<T>)
         <button
           type="button"
           className={cn(
-            'inline-flex h-9 items-center gap-2 rounded-[10px] border bg-surface px-3.5 text-[13.5px] font-medium transition-colors',
-            active ? 'border-accent/45 text-fg' : 'border-line-strong text-fg-2 hover:border-[#34445b] hover:text-fg',
-            open && 'border-[#3a4b63] bg-elevated',
+            'inline-flex h-9 items-center gap-2 rounded-[10px] border bg-surface px-3.5 text-label font-medium transition-colors',
+            active ? 'border-accent/45 text-fg' : 'border-line-strong text-fg-2 hover:border-line-hover hover:text-fg',
+            open && 'border-line-hover bg-elevated',
             className,
           )}
         >
           <span className="truncate">{summary ?? label}</span>
           {props.multiple && props.value.length > 1 ? (
-            <span className="rounded bg-accent/15 px-1.5 text-[11px] font-semibold text-accent tabular">{props.value.length}</span>
+            <span className="rounded bg-accent/15 px-1.5 text-micro font-semibold text-accent tabular">{props.value.length}</span>
           ) : null}
           <ChevronDown className={cn('size-3.5 text-muted transition-transform', open && 'rotate-180')} />
         </button>
@@ -83,7 +83,7 @@ export function FilterMenu<T extends string | number>(props: FilterMenuProps<T>)
         sideOffset={6}
         className="w-auto min-w-[200px] rounded-xl border border-line-strong bg-popover p-1.5 shadow-[var(--shadow-pop)] ring-0"
       >
-        <DropdownMenuLabel className="px-2.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">
+        <DropdownMenuLabel className="px-2.5 pb-1.5 pt-1 text-micro font-semibold uppercase tracking-wider text-subtle">
           {label}
         </DropdownMenuLabel>
         {options.map((option) => {
@@ -95,7 +95,7 @@ export function FilterMenu<T extends string | number>(props: FilterMenuProps<T>)
                 if (props.multiple) event.preventDefault()
                 choose(option.value)
               }}
-              className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] text-fg-2"
+              className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-label text-fg-2"
             >
               <span
                 className={cn(
@@ -107,7 +107,7 @@ export function FilterMenu<T extends string | number>(props: FilterMenuProps<T>)
                 {chosen ? <Check className="size-3" strokeWidth={3} /> : null}
               </span>
               <span className="flex-1">{option.label}</span>
-              {option.hint ? <span className="text-xs text-subtle">{option.hint}</span> : null}
+              {option.hint ? <span className="text-caption/[1.3333] text-subtle">{option.hint}</span> : null}
             </DropdownMenuItem>
           )
         })}

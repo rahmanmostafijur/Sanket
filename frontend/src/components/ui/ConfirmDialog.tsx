@@ -26,8 +26,8 @@ export function ConfirmDialog({ open, onOpenChange, title, description, cancelLa
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="border border-line-strong ring-0 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-[16px] font-semibold text-fg">{title}</DialogTitle>
-          <DialogDescription className="text-[13.5px] leading-relaxed text-muted">{description}</DialogDescription>
+          <DialogTitle className="text-subhead font-semibold text-fg">{title}</DialogTitle>
+          <DialogDescription className="text-label leading-relaxed text-muted">{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{cancelLabel}</Button>

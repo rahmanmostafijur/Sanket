@@ -77,7 +77,7 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
           disabled={pending}
           className="mt-0.5 size-4 accent-danger"
         />
-        <label htmlFor={understoodId} className="text-[13.5px] text-fg-2">I understand this cannot be undone</label>
+        <label htmlFor={understoodId} className="text-label text-fg-2">I understand this cannot be undone</label>
       </div>
       {failure.form ? <FormError>{failure.form}</FormError> : null}
       <DialogFooter>
@@ -96,8 +96,8 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="border border-line-strong ring-0 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-[16px] font-semibold text-fg">Delete your account?</DialogTitle>
-          <DialogDescription className="text-[13.5px] leading-relaxed text-muted">{DESCRIPTION}</DialogDescription>
+          <DialogTitle className="text-subhead font-semibold text-fg">Delete your account?</DialogTitle>
+          <DialogDescription className="text-label leading-relaxed text-muted">{DESCRIPTION}</DialogDescription>
         </DialogHeader>
         <DeleteAccountForm onCancel={() => onOpenChange(false)} />
       </DialogContent>

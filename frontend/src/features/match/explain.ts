@@ -23,7 +23,7 @@ const FILTER_LABELS: Record<string, string> = {
 
 export function scoreParts(components: MatchComponents): ScorePart[] {
   const parts: ScorePart[] = []
-  if (components.cosine && components.cosine.part !== null) parts.push({ key: 'cosine', label: 'Semantic fit', value: components.cosine.part, weight: components.cosine.weight })
+  if (components.cosine && components.cosine.part !== null) parts.push({ key: 'cosine', label: 'Fit by meaning', value: components.cosine.part, weight: components.cosine.weight })
   if (components.skills?.part != null) parts.push({ key: 'skills', label: 'Skills', value: components.skills.part, weight: components.skills.weight })
   if (components.title?.part != null) parts.push({ key: 'title', label: 'Title', value: components.title.part, weight: components.title.weight })
   return parts

@@ -59,7 +59,7 @@ function SearchBar({ initial, onSubmit }: { initial: string; onSubmit: (q: strin
         maxLength={200}
         placeholder="Python FastAPI backend engineer, or “remote data roles in Europe”"
         aria-label="Search jobs"
-        className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-fg outline-none"
+        className="h-full min-w-0 flex-1 bg-transparent text-subhead text-fg outline-none"
       />
       <motion.button
         whileTap={{ scale: 0.92 }}
@@ -86,11 +86,11 @@ function SearchIdeas({ onPick }: { onPick: (q: string) => void }) {
   const ideas = [...new Set([...(profile?.desired_titles ?? []), ...recent, 'remote Python backend', 'senior data engineer', 'React TypeScript contract'])].slice(0, 6)
   return (
     <div className="rounded-[14px] border border-line bg-surface px-5 py-5">
-      <p className="flex items-center gap-2 text-[15px] font-semibold text-fg"><Sparkles className="size-4 text-accent" /> Search every indexed job</p>
-      <p className="mt-1 text-[13.5px] text-muted">Keywords and plain language both work. All results fuses full-text and semantic retrieval; the other tabs use one each.</p>
+      <p className="flex items-center gap-2 text-lead font-semibold text-fg"><Sparkles className="size-4 text-accent" /> Search every indexed job</p>
+      <p className="mt-1 text-label text-muted">Keywords and plain language both work. All results matches by words and by meaning; the other two tabs use one each.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {ideas.map((idea) => (
-          <button key={idea} type="button" onClick={() => onPick(idea)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-[13px] text-fg-2 transition-colors hover:border-accent/40 hover:text-fg">
+          <button key={idea} type="button" onClick={() => onPick(idea)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-label text-fg-2 transition-colors hover:border-accent/40 hover:text-fg">
             {idea}
             <ArrowRight className="size-3.5 text-muted" />
           </button>
@@ -103,8 +103,8 @@ function SearchIdeas({ onPick }: { onPick: (q: string) => void }) {
 function degradedNotice(mode: SearchMode, reason: string | null): string {
   const why = reason === 'embeddings_disabled' ? 'embeddings are switched off' : 'the query could not be embedded'
   return mode === 'semantic'
-    ? `Semantic search is unavailable right now (${why}), so this tab has no results. Try All results or Keyword.`
-    : `Semantic search is unavailable right now (${why}), so these are keyword results only.`
+    ? `Matching by meaning is unavailable right now (${why}), so this tab has no results. Try All results or Words.`
+    : `Matching by meaning is unavailable right now (${why}), so these results match words only.`
 }
 
 export default function DiscoverPage() {
@@ -156,8 +156,8 @@ export default function DiscoverPage() {
           className="border-b border-line"
           items={[
             { value: 'all', label: 'All results', icon: <Sparkles className="size-4" />, count: tabCount('all') },
-            { value: 'keyword', label: 'Keyword', icon: <TextSearch className="size-4" />, count: tabCount('keyword') },
-            { value: 'semantic', label: 'Semantic', icon: <Sparkles className="size-4" />, count: tabCount('semantic') },
+            { value: 'keyword', label: 'Words', icon: <TextSearch className="size-4" />, count: tabCount('keyword') },
+            { value: 'semantic', label: 'Meaning', icon: <Sparkles className="size-4" />, count: tabCount('semantic') },
           ]}
         />
         <SearchBar key={q} initial={q} onSubmit={search} />
@@ -181,7 +181,7 @@ export default function DiscoverPage() {
       {browsing ? <div className="mt-6"><SearchIdeas onPick={search} /></div> : null}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[14px] text-muted" aria-live="polite">
+        <p className="text-body text-muted" aria-live="polite">
           {query.isLoading ? (browsing ? 'Loading the latest jobs…' : 'Searching…') : browsing ? (
             browseTotal !== undefined ? (
               <>
@@ -211,13 +211,13 @@ export default function DiscoverPage() {
       </div>
 
       {!browsing && first?.degraded ? (
-        <p className="mt-3 flex items-center gap-2 rounded-xl border border-amber/25 bg-amber/[0.06] px-4 py-2.5 text-[13px] text-fg-2">
+        <p className="mt-3 flex items-center gap-2 rounded-xl border border-amber/25 bg-amber/[0.06] px-4 py-2.5 text-label text-fg-2">
           <Info className="size-4 shrink-0 text-amber" />
           {degradedNotice(LENS_MODE[lens], first.degraded_reason)}
         </p>
       ) : null}
       {filters.minMonthlyUsd ? (
-        <p className="mt-3 text-[12.5px] text-subtle">
+        <p className="mt-3 text-caption text-subtle">
           Salary filter: at least ${filters.minMonthlyUsd.toLocaleString()} a month (${(filters.minMonthlyUsd * MONTHS_PER_YEAR).toLocaleString()} a year) in USD, compared with the salary extracted from each posting, annualised by its pay period. Postings without an extracted USD salary are left out; other currencies are not converted.
         </p>
       ) : null}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CONTACT_PATH, TERMS_PATH } from '@/components/layout/publicLinks'
-import { DraftNote, PageLink, PageSection, ReadingPage, Todo } from './ReadingPage'
+import { DraftNote, PageLink, PageSection, ReadingPage } from './ReadingPage'
 
 function Bullets({ children }: { children: ReactNode }) {
   return <ul className="list-disc space-y-1.5 pl-5">{children}</ul>
@@ -8,12 +8,9 @@ function Bullets({ children }: { children: ReactNode }) {
 
 function Controller() {
   return (
-    <PageSection title="Who is responsible">
+    <PageSection title="Privacy requests">
       <p>
-        The person or organisation responsible for the data described here is <Todo>name of the data controller</Todo>.
-      </p>
-      <p>
-        For privacy requests, use the <PageLink to={CONTACT_PATH}>Contact page</PageLink> or write to <Todo>contact details for privacy requests</Todo>.
+        For privacy requests, use the <PageLink to={CONTACT_PATH}>Contact page</PageLink>.
       </p>
     </PageSection>
   )
@@ -39,8 +36,7 @@ function CvImport() {
   return (
     <PageSection title="Importing a CV">
       <p>
-        When you import a CV, its text is sent to a language-model provider, currently Google Gemini through its API, to be read and turned into a draft profile.{' '}
-        <Todo>confirm the provider's current data terms</Todo>
+        When you import a CV, its text is sent to a language-model provider, currently Google Gemini through its API, to be read and turned into a draft profile.
       </p>
       <p>The CV file and its text are not stored by Sanket. Nothing from the draft is saved until you press Save.</p>
       <p>The text of a search you run is also sent to the same provider, so that it can be matched with jobs by meaning.</p>
@@ -71,24 +67,10 @@ function BrowserStorage() {
 
 function Retention() {
   return (
-    <PageSection title="How long data is kept">
-      <Bullets>
-        <li>
-          Account and career profile data: <Todo>retention period for account and profile data</Todo>
-        </li>
-        <li>
-          Password reset links expire after a short time (30 minutes by default). A link is deleted as soon as it
-          is used, and expired links are deleted the next time anyone asks for a reset.
-        </li>
-        <li>
-          Messages sent through the Contact page: <Todo>retention period for contact messages</Todo>
-        </li>
-        <li>
-          Server logs and backups: <Todo>retention period for logs and backups</Todo>
-        </li>
-      </Bullets>
+    <PageSection title="Password reset links">
       <p>
-        Your data is stored with <Todo>hosting provider and location</Todo>.
+        Password reset links expire after a short time (30 minutes by default). A link is deleted as soon as it
+        is used, and expired links are deleted the next time anyone asks for a reset.
       </p>
     </PageSection>
   )
@@ -123,9 +105,6 @@ export default function PrivacyPage() {
       <PageSection title="More">
         <p>
           The rules for using Sanket are in the <PageLink to={TERMS_PATH}>Terms</PageLink>. Questions: <PageLink to={CONTACT_PATH}>Contact</PageLink>.
-        </p>
-        <p>
-          Last updated: <Todo>date</Todo>
         </p>
       </PageSection>
     </ReadingPage>

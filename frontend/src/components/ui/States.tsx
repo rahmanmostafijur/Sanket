@@ -9,19 +9,21 @@ import { Button } from './Button'
 interface EmptyStateProps {
   icon?: ReactNode
   title: string
+  /** The element for the title: a page-level state is the page's heading. */
+  titleAs?: 'p' | 'h1'
   description?: ReactNode
   action?: ReactNode
   className?: string
 }
 
-export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({ icon, title, titleAs: Title = 'p', description, action, className }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
       <div className="mb-4 grid size-12 place-items-center rounded-2xl border border-line-strong bg-elevated text-muted [&_svg]:size-5">
         {icon ?? <Inbox />}
       </div>
-      <p className="text-[15px] font-semibold text-fg">{title}</p>
-      {description ? <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted">{description}</p> : null}
+      <Title className="text-lead font-semibold text-fg">{title}</Title>
+      {description ? <p className="mt-1.5 max-w-sm text-body leading-relaxed text-muted">{description}</p> : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
   )

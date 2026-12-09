@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 export interface TabItem<T extends string> {
@@ -20,8 +20,29 @@ interface TabsProps<T extends string> {
 
 /** Underlined tabs with a lime indicator that slides between items. */
 export function UnderlineTabs<T extends string>({ items, value, onChange, id, className }: TabsProps<T>) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const [moreOnRight, setMoreOnRight] = useState(false)
+  const measure = useCallback(() => {
+    const element = scroller.current
+    if (element) setMoreOnRight(element.scrollWidth - element.clientWidth - element.scrollLeft > 2)
+  }, [])
+  useEffect(() => {
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [measure, items.length])
   return (
-    <div role="tablist" className={cn('flex items-end gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}>
+    <div
+      ref={scroller}
+      onScroll={measure}
+      role="tablist"
+      className={cn(
+        'flex snap-x items-end gap-5 overflow-x-auto [scrollbar-width:none] sm:gap-7 [&::-webkit-scrollbar]:hidden',
+        // A fade on the right edge tells the user that more tabs wait off screen.
+        moreOnRight && '[mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)]',
+        className,
+      )}
+    >
       {items.map((item) => {
         const selected = item.value === value
         return (
@@ -32,7 +53,7 @@ export function UnderlineTabs<T extends string>({ items, value, onChange, id, cl
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cn(
-              'relative flex shrink-0 items-center gap-2 pb-3 text-[14.5px] font-medium transition-colors',
+              'relative flex shrink-0 snap-start items-center gap-2 pb-3 text-body font-medium transition-colors',
               selected ? 'text-accent' : 'text-muted hover:text-fg-2',
             )}
           >
@@ -67,7 +88,7 @@ export function Segmented<T extends string>({ items, value, onChange, id, classN
             aria-selected={selected}
             onClick={() => onChange(item.value)}
             className={cn(
-              'relative flex h-8 items-center gap-1.5 rounded-[7px] px-3 text-[13px] font-medium transition-colors [&_svg]:size-4',
+              'relative flex h-8 items-center gap-1.5 rounded-[7px] px-3 text-label font-medium transition-colors [&_svg]:size-4',
               selected ? 'text-accent' : 'text-muted hover:text-fg',
             )}
           >

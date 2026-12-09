@@ -87,7 +87,7 @@ export default function SignUpPage() {
       footer={
         <p>
           Already have an account?{' '}
-          <Link to={SIGN_IN_PATH} state={fromState(location.state)} className="font-medium text-accent hover:underline">
+          <Link to={SIGN_IN_PATH} state={fromState(location.state)} className="tap-target font-medium text-accent hover:underline">
             Sign in
           </Link>
         </p>
@@ -110,8 +110,8 @@ export default function SignUpPage() {
           />
         </Field>
         {server.emailTaken ? (
-          <p className="-mt-2 text-[12.5px] text-muted">
-            <Link to={SIGN_IN_PATH} state={fromState(location.state)} className="font-medium text-accent hover:underline">
+          <p className="-mt-2 text-caption text-muted">
+            <Link to={SIGN_IN_PATH} state={fromState(location.state)} className="tap-target font-medium text-accent hover:underline">
               Sign in instead
             </Link>
           </p>

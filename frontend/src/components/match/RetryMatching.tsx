@@ -12,7 +12,7 @@ export function RetryMatching({ profileId }: { profileId: number }) {
         <RotateCw className={retry.isPending ? 'animate-spin' : undefined} /> {retry.isPending ? 'Retrying…' : 'Retry'}
       </Button>
       {retry.isError ? (
-        <span role="alert" className="text-[13px] text-danger">
+        <span role="alert" className="text-label text-danger">
           {errorMessage(retry.error)}
         </span>
       ) : null}

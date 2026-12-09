@@ -136,7 +136,7 @@ describe('matching progress notes', () => {
   it('says matching uses skills and keywords only while the embedding is unavailable', async () => {
     await showStatus({ matching_status: 'limited', embedding_status: 'pending', embedding_note: 'error' })
 
-    expect(screen.getByText('Matching on skills and keywords only for now because the embedding service is unavailable. Results improve automatically.')).toBeInTheDocument()
+    expect(screen.getByText('Matching on skills and keywords only for now because matching by meaning is unavailable. Results improve automatically.')).toBeInTheDocument()
     expect(screen.getByText('A step failed; retrying automatically.')).toBeInTheDocument()
   })
 

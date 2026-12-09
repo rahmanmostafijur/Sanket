@@ -176,15 +176,15 @@ export function ListSection<K extends CareerListKey>({ model, title, description
       }
       editor={
         <>
-          {rows.length === 0 ? <p className="text-[13.5px] text-muted">Nothing here yet. Add a row, or press Save to keep this section empty.</p> : null}
+          {rows.length === 0 ? <p className="text-label text-muted">Nothing here yet. Add a row, or press Save to keep this section empty.</p> : null}
           {rows.map((row, index) => {
             const name = rowName?.(row.draft).trim()
             return (
               <div key={row.id} data-row className={cn('space-y-4 rounded-xl border border-line-strong bg-bg/30 p-4', filled.has(row.id) && 'border-accent/45')}>
                 <div className="flex items-center justify-between gap-3">
-                  <p className="flex min-w-0 items-center gap-2 text-[13.5px] font-medium text-fg-2">
+                  <p className="flex min-w-0 items-center gap-2 text-label font-medium text-fg-2">
                     <span className="truncate">{name ? `${index + 1}. ${name}` : `${noun[0]?.toUpperCase()}${noun.slice(1)} ${index + 1}`}</span>
-                    {filled.has(row.id) ? <span className="shrink-0 text-[11px] font-medium text-accent">Filled from CV</span> : null}
+                    {filled.has(row.id) ? <span className="shrink-0 text-micro font-medium text-accent">Filled from CV</span> : null}
                   </p>
                   <Button variant="ghost" size="sm" aria-label={`Remove ${noun} ${index + 1}`} onClick={() => remove(row.id)}><Trash /> Remove</Button>
                 </div>
@@ -194,7 +194,7 @@ export function ListSection<K extends CareerListKey>({ model, title, description
           })}
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" size="sm" disabled={full} onClick={add}><Plus /> Add {noun}</Button>
-            {full ? <span className="text-[12.5px] text-subtle">Up to {model.maxRows} rows.</span> : null}
+            {full ? <span className="text-caption text-subtle">Up to {model.maxRows} rows.</span> : null}
           </div>
         </>
       }

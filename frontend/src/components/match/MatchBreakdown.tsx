@@ -7,12 +7,10 @@ import { percent } from '@/lib/format'
 import { CoverageLabel } from './CoverageLabel'
 import { MatchBar } from './MatchVisuals'
 
-const PART_COLORS = { cosine: 'var(--color-accent)', skills: 'var(--color-info)', title: 'var(--color-violet)' } as const
-
 const FILTER_STYLE: Record<FilterState, { icon: typeof CircleCheck; className: string; text: string }> = {
-  pass: { icon: CircleCheck, className: 'text-accent', text: 'Fits' },
+  pass: { icon: CircleCheck, className: 'text-accent', text: 'Matches' },
   unknown: { icon: CircleHelp, className: 'text-amber', text: 'Not stated' },
-  fail: { icon: CircleX, className: 'text-danger', text: 'Does not fit' },
+  fail: { icon: CircleX, className: 'text-danger', text: 'Does not match' },
   na: { icon: CircleMinus, className: 'text-subtle', text: 'Not filtered' },
 }
 
@@ -25,10 +23,10 @@ function SkillGroup({ title, skills, tone }: { title: string; skills: readonly s
   }[tone]
   return (
     <div>
-      <p className="mb-2 text-[12px] font-medium uppercase tracking-wider text-subtle">{title}</p>
+      <p className="mb-2 text-label font-medium uppercase tracking-wider text-subtle">{title}</p>
       <div className="flex flex-wrap gap-1.5">
         {skills.map((skill) => (
-          <span key={skill} className={cn('inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium', style)}>
+          <span key={skill} className={cn('inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-caption font-medium', style)}>
             {tone === 'missing' ? <CircleX className="size-3.5" /> : <CircleCheck className="size-3.5" />}
             {skill}
           </span>
@@ -48,26 +46,26 @@ export function MatchBreakdown({ match }: { match: Match }) {
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-[16px] font-semibold text-fg">Your Match Breakdown</h2>
-        <span className="text-[13px] text-muted">Score <span className="font-semibold text-fg tabular">{percent(match.score)}%</span></span>
+        <h2 className="text-subhead font-semibold text-fg">Your Match Breakdown</h2>
+        <span className="text-label text-muted">Score <span className="font-semibold text-fg tabular">{percent(match.score)}%</span></span>
       </div>
       <CoverageLabel match={match} className="mt-3" />
       {parts.length ? (
         <ul className="mt-5 space-y-4">
           {parts.map((part, index) => (
             <li key={part.key}>
-              <div className="mb-2 flex items-center justify-between text-[13.5px]">
+              <div className="mb-2 flex items-center justify-between text-label">
                 <span className="text-fg-2">{part.label} <span className="text-subtle">· weight {Math.round(part.weight * 100)}%</span></span>
                 <span className="font-medium text-fg tabular">{percent(part.value)}%</span>
               </div>
-              <MatchBar value={part.value} color={PART_COLORS[part.key]} delay={0.1 + index * 0.08} label={part.label} />
+              <MatchBar value={part.value} delay={0.1 + index * 0.08} label={part.label} />
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-[13px] text-muted">This match has no score breakdown recorded.</p>
+        <p className="mt-4 text-label text-muted">This match has no score breakdown recorded.</p>
       )}
-      {semanticMissing ? <p className="mt-4 text-[12.5px] text-muted">No semantic score for this match: it was scored on skills and keywords.</p> : null}
+      {semanticMissing ? <p className="mt-4 text-caption text-muted">Not scored on meaning for this match: it was scored on skills and words.</p> : null}
 
       {skills ? (
         <div className="mt-6 space-y-4 border-t border-line pt-5">
@@ -83,10 +81,10 @@ export function MatchBreakdown({ match }: { match: Match }) {
             const style = FILTER_STYLE[row.state]
             const Icon = style.icon
             return (
-              <li key={row.key} className="flex items-center gap-2 text-[13px]">
+              <li key={row.key} className="flex items-center gap-2 text-label">
                 <Icon className={cn('size-4 shrink-0', style.className)} />
                 <span className="text-fg-2">{row.label}</span>
-                <span className="ml-auto text-[12px] text-subtle">{style.text}</span>
+                <span className="ml-auto text-label text-subtle">{style.text}</span>
               </li>
             )
           })}
@@ -102,26 +100,26 @@ export function MatchReasons({ match }: { match: Match }) {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="flex items-center gap-2 text-[15px] font-semibold text-fg"><Sparkles className="size-4 text-accent" />Why this job matches you</h3>
+        <h3 className="flex items-center gap-2 text-lead font-semibold text-fg"><Sparkles className="size-4 text-accent" />Why this job matches you</h3>
         {reasons.length ? (
           <ul className="mt-3 space-y-2.5">
             {reasons.map((reason) => (
-              <li key={reason} className="flex gap-2.5 text-[14px] leading-relaxed text-fg-2">
+              <li key={reason} className="flex gap-2.5 text-body leading-relaxed text-fg-2">
                 <CircleCheck className="mt-0.5 size-4 shrink-0 text-accent" />
                 {reason}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-[13.5px] text-muted">The matcher recorded no reasons for this match.</p>
+          <p className="mt-2 text-label text-muted">The matcher recorded no reasons for this match.</p>
         )}
       </div>
       {notes.length ? (
         <div>
-          <h3 className="text-[14px] font-semibold text-fg">Worth checking</h3>
+          <h3 className="text-body font-semibold text-fg">Worth checking</h3>
           <ul className="mt-2.5 space-y-2">
             {notes.map((note) => (
-              <li key={note} className="flex gap-2.5 text-[13.5px] leading-relaxed text-muted">
+              <li key={note} className="flex gap-2.5 text-label leading-relaxed text-muted">
                 <CircleHelp className="mt-0.5 size-4 shrink-0 text-amber" />
                 {note}
               </li>

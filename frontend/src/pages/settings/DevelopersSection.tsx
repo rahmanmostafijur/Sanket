@@ -20,7 +20,7 @@ function Tip({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const ENDPOINTS: [string, string, string][] = [
-  ['GET', '/search', 'Job search: hybrid, keyword or semantic, with filters and sort'],
+  ['GET', '/search', 'Job search by words, by meaning or both (mode: keyword, semantic or hybrid), with filters and sort'],
   ['GET', '/jobs', 'Browse listed jobs without a query'],
   ['GET', '/jobs/{job_id}', 'One job with its description and every listing'],
   ['GET', '/saved-jobs', 'Your saved jobs, newest first'],
@@ -70,8 +70,8 @@ function Block({ icon, title, description, children }: { icon: ReactNode; title:
       <div className="flex items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line-strong bg-elevated text-accent [&_svg]:size-[18px]">{icon}</span>
         <div className="min-w-0">
-          <h3 className="text-[14.5px] font-semibold text-fg">{title}</h3>
-          {description ? <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{description}</p> : null}
+          <h3 className="text-body font-semibold text-fg">{title}</h3>
+          {description ? <p className="mt-0.5 text-label leading-relaxed text-muted">{description}</p> : null}
         </div>
       </div>
       <div className="mt-4">{children}</div>
@@ -101,7 +101,7 @@ function CredentialBlock() {
       {token ? (
         <div className="space-y-3">
           <div className="flex items-center gap-2 rounded-xl border border-line bg-bg/40 py-2 pl-4 pr-2">
-            <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-fg-2">{reveal ? token : mask(token)}</code>
+            <code className="min-w-0 flex-1 truncate font-mono text-label text-fg-2">{reveal ? token : mask(token)}</code>
             <Tip label={reveal ? 'Hide credential' : 'Show credential'}>
               <Button size="icon-sm" variant="ghost" aria-label={reveal ? 'Hide credential' : 'Show credential'} onClick={() => setReveal((v) => !v)}>{reveal ? <EyeOff /> : <Eye />}</Button>
             </Tip>
@@ -109,7 +109,7 @@ function CredentialBlock() {
               <Button size="icon-sm" variant="ghost" aria-label="Copy credential" onClick={() => copy(token)}>{copied ? <Check className="text-accent" /> : <Copy />}</Button>
             </Tip>
           </div>
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-label sm:grid-cols-3">
             <div><dt className="text-subtle">Type</dt><dd className="text-fg-2">{identity.kind === 'jwt' ? 'Sign-in token' : 'API key'}</dd></div>
             <div><dt className="text-subtle">Stored</dt><dd className="text-fg-2">This tab only</dd></div>
             <div><dt className="text-subtle">Expires</dt><dd className={cn(expired ? 'text-danger' : 'text-fg-2')}>{expiry ? (expired ? 'Expired' : expiry.toLocaleString()) : 'Not stated'}</dd></div>
@@ -119,7 +119,7 @@ function CredentialBlock() {
       ) : null}
       <form onSubmit={save} className={cn('space-y-3', token && 'mt-6 border-t border-line pt-5')}>
         <Field label={token ? 'Replace credential' : 'API key or sign-in token'} htmlFor={inputId}>
-          <Input id={inputId} type="password" autoComplete="off" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste your key or token" className="font-mono text-[13px]" />
+          <Input id={inputId} type="password" autoComplete="off" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste your key or token" className="font-mono text-label" />
         </Field>
         <Button type="submit" variant="primary" disabled={!draft.trim()}><ShieldCheck /> Save credential</Button>
       </form>
@@ -136,19 +136,19 @@ function EndpointsBlock() {
       <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
         {ENDPOINTS.map(([method, path, text]) => (
           <li key={`${method} ${path}`} className="flex flex-wrap items-center gap-3 bg-bg/30 px-4 py-2.5">
-            <span className={cn('w-16 rounded-md py-0.5 text-center font-mono text-[11px] font-semibold', METHOD_STYLE[method])}>{method}</span>
-            <code className="font-mono text-[12.5px] text-fg">{path}</code>
-            <span className="ml-auto text-[12.5px] text-muted">{text}</span>
+            <span className={cn('w-16 rounded-md py-0.5 text-center font-mono text-micro font-semibold', METHOD_STYLE[method])}>{method}</span>
+            <code className="font-mono text-caption text-fg">{path}</code>
+            <span className="ml-auto text-caption text-muted">{text}</span>
           </li>
         ))}
       </ul>
       <div className="relative mt-4">
-        <pre className="scroll-thin overflow-x-auto rounded-xl border border-line bg-[#070b12] p-4 pr-12 font-mono text-[12.5px] leading-relaxed text-fg-2">{example}</pre>
+        <pre className="scroll-thin overflow-x-auto rounded-xl border border-line bg-bg p-4 pr-12 font-mono text-caption leading-relaxed text-fg-2">{example}</pre>
         <Tip label="Copy example">
           <Button size="icon-sm" variant="ghost" aria-label="Copy example" className="absolute right-2 top-2" onClick={() => copy(example)}>{copied ? <Check className="text-accent" /> : <Copy />}</Button>
         </Tip>
       </div>
-      <p className="mt-2 text-[12px] text-subtle">Set SANKET_TOKEN in your shell; the example never contains your credential.</p>
+      <p className="mt-2 text-caption text-subtle">Set SANKET_TOKEN in your shell; the example never contains your credential.</p>
     </Block>
   )
 }
@@ -157,8 +157,8 @@ function EndpointsBlock() {
 export function DevelopersSection() {
   return (
     <Card id="developers" className="p-5 sm:p-6">
-      <h2 className="text-[16px] font-semibold text-fg">Developers</h2>
-      <p className="mt-1 text-[13.5px] text-muted">The credential this app sends to Sanket, and how to call it yourself.</p>
+      <h2 className="text-subhead font-semibold text-fg">Developers</h2>
+      <p className="mt-1 text-label text-muted">The credential this app sends to Sanket, and how to call it yourself.</p>
       <div className="mt-2 divide-y divide-line">
         <CredentialBlock />
         <EndpointsBlock />

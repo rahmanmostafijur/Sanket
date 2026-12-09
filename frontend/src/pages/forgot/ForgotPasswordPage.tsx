@@ -50,14 +50,14 @@ export default function ForgotPasswordPage() {
       footer={
         <p>
           Remembered it?{' '}
-          <Link to={SIGN_IN_PATH} state={fromState(location.state)} rel="noreferrer" className="font-medium text-accent hover:underline">
+          <Link to={SIGN_IN_PATH} state={fromState(location.state)} rel="noreferrer" className="tap-target font-medium text-accent hover:underline">
             Sign in
           </Link>
         </p>
       }
     >
       {sent ? (
-        <div role="status" className="flex items-start gap-3 rounded-[10px] border border-accent/30 bg-accent/[0.07] px-3.5 py-3 text-[13.5px] leading-relaxed text-fg-2">
+        <div role="status" className="flex items-start gap-3 rounded-[10px] border border-accent/30 bg-accent/[0.07] px-3.5 py-3 text-label leading-relaxed text-fg-2">
           <MailCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
           <p>{RESET_LINK_SENT}</p>
         </div>

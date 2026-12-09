@@ -15,9 +15,9 @@ function EducationRead({ item }: { item: EducationInput }) {
     <div className="flex items-start gap-3">
       <GraduationCap className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0">
-        <p className="text-[14.5px] font-medium text-fg">{item.institution}</p>
-        {title ? <p className="text-[13.5px] text-fg-2">{title}</p> : null}
-        <p className="text-[13px] text-muted">{formatRange(item.start, item.end)}{item.grade ? ` · ${item.grade}` : ''}</p>
+        <p className="text-body font-medium text-fg">{item.institution}</p>
+        {title ? <p className="text-label text-fg-2">{title}</p> : null}
+        <p className="text-label text-muted">{formatRange(item.start, item.end)}{item.grade ? ` · ${item.grade}` : ''}</p>
       </div>
     </div>
   )

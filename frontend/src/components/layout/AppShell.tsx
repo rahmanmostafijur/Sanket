@@ -9,16 +9,17 @@ import { useHealth } from '@/hooks/data'
 import { DEFAULT_API_BASE } from '@/stores/session'
 import { Footer } from './Footer'
 import { Sidebar } from './Sidebar'
+import { SkipLink } from './SkipLink'
 import { Topbar } from './Topbar'
 
 function ConnectionBanner() {
   const health = useHealth()
   if (!health.isError) return null
   return (
-    <div role="alert" className="mx-4 mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-danger/30 bg-danger/[0.07] px-4 py-2.5 text-[13px] text-fg-2 sm:mx-6 lg:mx-10">
+    <div role="alert" className="mx-4 mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-danger/30 bg-danger/[0.07] px-4 py-2.5 text-label text-fg-2 sm:mx-6 lg:mx-10">
       <Unplug className="size-4 shrink-0 text-danger" />
       <span className="min-w-0 flex-1">
-        <span className="font-semibold text-danger">Can’t reach Sanket</span> at <code className="font-mono text-[12px] text-fg">{DEFAULT_API_BASE}</code> right now. Check your connection and try again.
+        <span className="font-semibold text-danger">Can’t reach Sanket</span> at <code className="font-mono text-caption text-fg">{DEFAULT_API_BASE}</code> right now. Check your connection and try again.
       </span>
       <span className="flex items-center gap-3">
         <button type="button" onClick={() => void health.refetch()} className="inline-flex items-center gap-1 font-medium text-fg hover:underline">
@@ -60,13 +61,14 @@ export function AppShell() {
   return (
     <TooltipProvider>
     <div className="flex min-h-dvh">
+      <SkipLink />
       <div className="sticky top-0 hidden h-dvh lg:block">
         <Sidebar />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMenu={() => setMenuOpen(true)} />
         <ConnectionBanner />
-        <main id="main" className="relative min-w-0 flex-1 px-4 pb-12 pt-4 sm:px-6 lg:px-10 lg:pt-2">
+        <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 px-4 pb-12 pt-4 focus:outline-none sm:px-6 lg:px-10 lg:pt-2">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={transitionKey(location.pathname)}

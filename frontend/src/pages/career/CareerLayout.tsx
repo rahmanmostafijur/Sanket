@@ -28,7 +28,7 @@ export default function CareerLayout() {
                   end={tab.end}
                   className={({ isActive }) =>
                     cn(
-                      'relative block whitespace-nowrap pb-3 text-[14.5px] font-medium transition-colors',
+                      'relative block whitespace-nowrap pb-3 text-body font-medium transition-colors',
                       isActive ? 'text-accent' : 'text-muted hover:text-fg-2',
                     )
                   }

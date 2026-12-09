@@ -14,10 +14,10 @@ function ExperienceRead({ item }: { item: ExperienceInput }) {
     <div className="flex items-start gap-3">
       <BriefcaseBusiness className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0">
-        <p className="text-[14.5px] font-medium text-fg">{item.title}</p>
-        <p className="text-[13.5px] text-fg-2">{item.company}</p>
-        <p className="text-[13px] text-muted">{formatRange(item.start, item.end, item.current)}</p>
-        {item.description ? <p className="mt-2 whitespace-pre-line text-[13.5px] leading-relaxed text-fg-2">{item.description}</p> : null}
+        <p className="text-body font-medium text-fg">{item.title}</p>
+        <p className="text-label text-fg-2">{item.company}</p>
+        <p className="text-label text-muted">{formatRange(item.start, item.end, item.current)}</p>
+        {item.description ? <p className="mt-2 whitespace-pre-line text-label leading-relaxed text-fg-2">{item.description}</p> : null}
       </div>
     </div>
   )

@@ -17,7 +17,7 @@ export function Logo({ collapsed = false }: { collapsed?: boolean }) {
     <span className="flex items-center gap-2.5">
       <LogoMark className="drop-shadow-[0_0_10px_rgb(184_243_107/0.35)]" />
       {collapsed ? null : (
-        <span className="text-[23px] font-semibold tracking-[-0.03em] text-fg">
+        <span className="text-title font-semibold tracking-[-0.03em] text-fg">
           Sanket<span className="text-accent">.</span>
         </span>
       )}
