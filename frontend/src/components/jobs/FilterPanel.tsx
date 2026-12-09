@@ -48,7 +48,7 @@ function CheckGroup({ title, options, selected, counts, onToggle }: GroupProps) 
       {options.map((option) => {
         const checked = selected.includes(option.value)
         return (
-          <label key={option.value} className="group flex cursor-pointer items-center gap-3 py-0.5 text-body">
+          <label key={option.value} className="group flex min-h-10 cursor-pointer items-center gap-3 py-0.5 text-body sm:min-h-0">
             <input type="checkbox" className="peer sr-only" checked={checked} onChange={() => onToggle(option.value)} />
             <span
               className={cn(
@@ -85,7 +85,7 @@ export function FilterPanel({ filters, onChange, jobs, className }: FilterPanelP
           type="button"
           disabled={activeFilterCount(filters) === 0}
           onClick={() => onChange(EMPTY_FILTERS)}
-          className="text-caption text-muted transition-colors hover:text-fg disabled:opacity-50"
+          className="-mr-2 inline-flex min-h-10 items-center px-2 text-caption text-muted transition-colors hover:text-fg disabled:opacity-50 sm:min-h-0"
         >
           Reset all
         </button>
@@ -115,7 +115,7 @@ export function FilterPanel({ filters, onChange, jobs, className }: FilterPanelP
         <div>
           <p className="mb-4 text-label font-medium text-fg">Salary Range</p>
           <Slider.Root
-            className="relative flex h-5 touch-none select-none items-center"
+            className="relative flex h-10 touch-none select-none items-center sm:h-5"
             value={[salary]}
             max={SALARY_MAX}
             step={SALARY_STEP}
