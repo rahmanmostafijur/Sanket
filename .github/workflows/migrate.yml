@@ -46,6 +46,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      # GitHub compares strings without regard to case; the script below is the exact check.
       - name: Refuse to apply without the confirmation
         if: ${{ inputs.mode == 'apply' && inputs.confirm != 'apply-to-production' }}
         run: |

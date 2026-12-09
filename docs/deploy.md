@@ -278,8 +278,12 @@ holds the migrations; the workflow runs that branch's code. It has two modes:
 Neither mode prints the database URL, host, user or any other secret; a connection error is
 printed with those parts removed. The workflow shares the `prod-db` concurrency group with
 Ingest, so the two never run at the same time: a run that arrives while the other is running
-waits (GitHub keeps one waiting run per group). The scheduled Ingest runs only from the default
-branch, so the matching step in a branch is first used by a scheduled run after the merge.
+waits. GitHub keeps only one waiting run per group, though: a newer run that arrives while one
+is waiting replaces it, so an apply that is queued behind a long ingestion can be dropped by the
+next scheduled ingestion or by a check run started meanwhile. Look at the run list, and always do
+step 4 below: it is what shows whether the apply happened. The scheduled Ingest runs only from
+the default branch, so the matching step in a branch is first used by a scheduled run after the
+merge.
 
 The order, every time:
 
@@ -293,9 +297,11 @@ The order, every time:
    revisions, and all tables and columns are present.
 5. **Merge to main**, so that the scheduled Ingest runs the code the schema now matches.
 
-If apply fails part way, do not run it again blindly: run check mode, read what is applied and
-what is missing, and restore from the step 2 backup if the database is in an unclear state.
-A migration that was already applied is not applied twice.
+The migrations run in one transaction, so an apply that fails is rolled back as a whole. Run
+check mode to confirm what the database reports before trying again, and restore from the step 2
+backup if it is in an unclear state. A migration that was already applied is not applied twice.
+The workflow compares `confirm` without regard to case, and the script it runs then refuses
+anything but the exact text, so a mistyped confirmation ends the run red with nothing applied.
 
 ## Neon (PostgreSQL)
 

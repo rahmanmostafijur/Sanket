@@ -149,8 +149,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     dsn = settings.database_dsn
     config = Config(args.ini)
-    engine = create_engine(dsn)
+    engine = None
     try:
+        engine = create_engine(dsn)
         _say("mode: apply" if args.apply else "mode: check (nothing is changed)")
         with engine.connect() as conn:
             report(config, conn, Base.metadata)
@@ -164,7 +165,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         _say(f"failed: {type(exc).__name__}: {scrub(str(exc), dsn)}")
         return 1
     finally:
-        engine.dispose()
+        if engine is not None:
+            engine.dispose()
     return 0
 
 

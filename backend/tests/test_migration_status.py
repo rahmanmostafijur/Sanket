@@ -317,3 +317,18 @@ def test_migrate_and_ingest_share_one_queued_not_cancelling_concurrency_group() 
 
     assert groups[0] == groups[1]
     assert groups[0][1] == "false"
+
+
+def test_a_failure_to_build_the_engine_is_scrubbed_too(
+    fake_settings: None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def refuse(dsn: str) -> None:
+        raise ValueError(f"cannot use {dsn}")
+
+    monkeypatch.setattr(migration_status, "create_engine", refuse)
+
+    code = main(["--ini", str(BACKEND / "alembic.ini")])
+
+    out = capsys.readouterr().out
+    assert code == 1 and "failed: ValueError:" in out
+    assert not any(leak in out for leak in LEAKS)

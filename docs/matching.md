@@ -122,7 +122,8 @@ logs `no ready profiles, nothing to do`, exits 0 and reads no job. Nothing is re
 profile that becomes ready later is matched against the recent jobs by its own task.
 
 The exit code is non-zero only when a job failed (it stays unrecorded and is tried again by
-the next run) or the database could not be read. `--resume` needs `--all-jobs` and, with
+the next run) or the database could not be read. A job that fails every time is tried on every
+run, so each Ingest run ends red until it is fixed. `--resume` needs `--all-jobs` and, with
 `--apply`, `--inline`. `--budget-seconds` (default `MATCH_BUDGET_SECONDS`, 360) and
 `--batch-size` (default `MATCH_BATCH_SIZE`, 25) override the settings. The table comes from the
 migration `7cdd1be5f9c6`; run migrations before the first `--resume` run.
