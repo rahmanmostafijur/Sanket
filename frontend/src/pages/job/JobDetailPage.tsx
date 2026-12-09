@@ -272,34 +272,35 @@ export default function JobDetailPage() {
 
       <Card className="p-5 sm:p-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <CompanyAvatar company={job.company} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[28px]">{job.title}</h1>
-            <p className="mt-1.5 text-[15px] text-fg-2">
-              {job.company} <span className="text-subtle">•</span> <span className="text-info">{job.source_name ?? job.source}</span> <span className="text-subtle">•</span> {relativeTime(jobDate(job))}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {tags.map((tag) => <Chip key={tag} className="h-7 px-3 text-[13px]">{tag}</Chip>)}
-              {salary ? <Chip className="h-7 gap-1.5 px-3 text-[13px]"><Banknote className="size-3.5 text-amber" />{salary}</Chip> : null}
+          <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-5">
+            <CompanyAvatar company={job.company} size="lg" />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[28px]">{job.title}</h1>
+              <p className="mt-1.5 text-[15px] text-fg-2">
+                {job.company} <span className="text-subtle">•</span> <span className="text-info">{job.source_name ?? job.source}</span> <span className="text-subtle">•</span> {relativeTime(jobDate(job))}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {tags.map((tag) => <Chip key={tag} className="h-7 px-3 text-[13px]">{tag}</Chip>)}
+                {salary ? <Chip className="h-7 gap-1.5 px-3 text-[13px]"><Banknote className="size-3.5 text-amber" />{salary}</Chip> : null}
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-4 sm:flex-col sm:items-end">
+          {/* On a phone the score and Save share a row and "View original" takes the full width below; from sm up the score sits above the two actions. */}
+          <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-3 sm:grid-cols-[auto_auto] sm:justify-items-end sm:gap-y-4">
             {match ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 sm:col-span-2">
                 <MatchRing score={match.score} size={60} stroke={5} />
                 <div className="leading-tight"><p className="text-[24px] font-semibold text-fg tabular">{percent(match.score)}%</p><p className="text-[13px] text-muted">Match</p></div>
               </div>
             ) : null}
-            <div className="flex items-center gap-2">
-              <SaveButton job={job} className="size-10 border border-line-strong" />
-              {url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-strong">
-                  View original <ExternalLink className="size-4" />
-                </a>
-              ) : (
-                <span className="text-[12.5px] text-subtle">No original link</span>
-              )}
-            </div>
+            <SaveButton job={job} className="col-start-2 size-10 border border-line-strong sm:col-start-1 sm:row-start-2 sm:size-10" />
+            {url ? (
+              <a href={url} target="_blank" rel="noopener noreferrer" className="col-span-2 row-start-2 inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-strong sm:col-span-1 sm:col-start-2 sm:h-10 sm:w-auto">
+                View original <ExternalLink className="size-4" />
+              </a>
+            ) : (
+              <span className="col-span-2 row-start-2 text-[12.5px] text-subtle sm:col-span-1 sm:col-start-2">No original link</span>
+            )}
           </div>
         </div>
       </Card>

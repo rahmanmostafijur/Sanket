@@ -145,9 +145,9 @@ export function JobCard({ job, match, matchedBy, variant = 'list', index = 0 }: 
           {score !== null ? (
             <div className="flex items-center gap-2">
               <MatchRing score={score} size={38} stroke={3.5} />
-              <div className="leading-tight"><p className="text-[15px] font-semibold text-fg tabular">{percent(score)}%</p><p className="text-[11px] text-muted">Match</p></div>
+              <div className="leading-tight"><p className="text-[15px] font-semibold text-fg tabular">{percent(score)}%</p><p className="text-[12px] text-muted">Match</p></div>
             </div>
-          ) : matchedBy ? <span className="text-[11.5px] text-subtle">{MATCHED_BY_LABEL[matchedBy]}</span> : null}
+          ) : matchedBy ? <span className="text-[12px] text-subtle">{MATCHED_BY_LABEL[matchedBy]}</span> : null}
         </div>
       </motion.article>
     )
@@ -190,7 +190,7 @@ export function JobCard({ job, match, matchedBy, variant = 'list', index = 0 }: 
                 <span className="w-9 text-right text-[14px] font-medium text-fg tabular">{percent(score)}%</span>
               </div>
             ) : matchedBy ? (
-              <span className="shrink-0 rounded-md border border-line px-2 py-0.5 text-[11.5px] text-muted">{MATCHED_BY_LABEL[matchedBy]}</span>
+              <span className="shrink-0 rounded-md border border-line px-2 py-0.5 text-[12px] text-muted">{MATCHED_BY_LABEL[matchedBy]}</span>
             ) : null}
           </div> : null}
         </div>

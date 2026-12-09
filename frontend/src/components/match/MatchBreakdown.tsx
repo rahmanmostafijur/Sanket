@@ -25,7 +25,7 @@ function SkillGroup({ title, skills, tone }: { title: string; skills: readonly s
   }[tone]
   return (
     <div>
-      <p className="mb-2 text-[12px] font-medium uppercase tracking-wider text-subtle">{title}</p>
+      <p className="mb-2 text-[13px] font-medium uppercase tracking-wider text-subtle">{title}</p>
       <div className="flex flex-wrap gap-1.5">
         {skills.map((skill) => (
           <span key={skill} className={cn('inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium', style)}>
@@ -86,7 +86,7 @@ export function MatchBreakdown({ match }: { match: Match }) {
               <li key={row.key} className="flex items-center gap-2 text-[13px]">
                 <Icon className={cn('size-4 shrink-0', style.className)} />
                 <span className="text-fg-2">{row.label}</span>
-                <span className="ml-auto text-[12px] text-subtle">{style.text}</span>
+                <span className="ml-auto text-[13px] text-subtle">{style.text}</span>
               </li>
             )
           })}
